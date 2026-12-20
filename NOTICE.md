@@ -1,3 +1,13 @@
+# What the licence covers
+
+The code of the reader is under the MIT licence, see [LICENSE](LICENSE). These parts are not. Copyright (c) 2026 Igor Moiseev, all rights reserved:
+
+| Part | Where, inside `se2/pyramid/public` |
+|---|---|
+| The three manuscripts and their typeset pages | `*_se2.tex`, `*_se2.pdf`, `read/` |
+| The Lean sources | `lean/` |
+| The proof packets and indexes made from them, except the third-party content below | `terms/`, `atlas.json`, `books.json`, `axioms.json`, `guide-index.json`, and the ledger in `web/public/research/se2` |
+
 # Third-party parts
 
 | Part | Where | Licence |

@@ -44,4 +44,6 @@ CHROME=1 node se2/pyramid/explorer-test.cjs
 - References between statements, and the status of the open conjecture: `python3 -B se2/pyramid/statement_refs.py`.
 - The article pages and proof packets come from the author's Lean project, which is not part of this repository.
 
-Third-party parts and their licences are in [NOTICE.md](NOTICE.md).
+## Licence
+
+The code is under the [MIT licence](LICENSE). The manuscripts, the Lean sources and the proof packets are all rights reserved. [NOTICE.md](NOTICE.md) lists them, and the third-party parts with their licences.
