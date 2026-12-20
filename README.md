@@ -1,0 +1,47 @@
+# SE(2) reader
+
+An interactive reader of three manuscripts about the SE(2) endpoint map. Each statement stands beside the compiled Lean results linked to it, down to single steps of the proof terms.
+
+- **The reader** is the folder `se2/pyramid/public`. It is static, needs no build and loads nothing from other sites.
+- **What it holds:** 3 manuscripts, 116 numbered statements, 23 further passages and 1,903 Lean results.
+- **What the links mean:** Lean checked the results. That a sentence of the article says what the Lean result says is a person's judgment, and no machine has checked it.
+
+## Run it
+
+```sh
+python3 -B se2/pyramid/serve.py
+```
+
+Then open <http://127.0.0.1:8766/>. Use this server and not `python3 -m http.server`, which drops connections under the reader's parallel loads. Python 3.10 or later.
+
+## Explore the proof pyramid
+
+**Explore** shows the tree, the current branch in words, and the article, which moves at every click. On a phone it is under **Geometry**.
+
+- **Rests on / Supports** name the kind of each link: *cited in the paper*, *through Lean*, or *assumed, not proved*.
+- **Named in its wording** lists results that a statement only mentions. They are not followed, because some only point ahead.
+- **Keys:** arrows move along the branch and its siblings, Shift with an arrow turns the tree, Esc closes the view.
+
+## Check it
+
+```sh
+python3 -B se2/pyramid/check.py
+```
+
+This compares every file the reader shows with the pinned ledger in `web/public/research/se2/article-occurrences.json`: articles, proof packets, Lean excerpts and links. It does not run Lean.
+
+The browser tests need [Playwright](https://playwright.dev) and the running reader. `CHROME=1` uses the installed Chrome:
+
+```sh
+CHROME=1 node se2/pyramid/explorer-test.cjs
+```
+
+`reading-path-test.cjs` currently fails at line 105, where focus should return to a citation after three steps back.
+
+## Change it
+
+- Styles: edit `se2/pyramid/Atlas.module.scss`, then run `npm ci && npm run build` in `se2/pyramid`. It writes `public/style.css`.
+- References between statements, and the status of the open conjecture: `python3 -B se2/pyramid/statement_refs.py`.
+- The article pages and proof packets come from the author's Lean project, which is not part of this repository.
+
+Third-party parts and their licences are in [NOTICE.md](NOTICE.md).

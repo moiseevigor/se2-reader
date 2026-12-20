@@ -1,0 +1,82 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const start='http://127.0.0.1:8766/#book=0&claim=3&id=591&mode=lean'
+async function check(browser,width){
+ const page=await browser.newPage({viewport:{width,height:820}})
+ const errors=[]
+ page.setDefaultTimeout(7500)
+ page.on('pageerror',err=>errors.push(err.message))
+ page.on('requestfailed',r=>console.error(r.url(),r.failure()))
+ const click=selector=>page.locator(selector).first().click()
+ const open=async()=>{
+  await click('.verdict [data-review]')
+  await page.waitForSelector('#form')
+  assert.equal(await page.inputValue('#form textarea'),'')
+  assert.equal(await page.inputValue('#form select'),'')
+ }
+ const save=async(name,status)=>{
+  await open()
+  await page.fill('#form input',name)
+  await page.fill('#form textarea','Reason <em>'+name+'</em>')
+  await page.selectOption('#form select',status)
+  await click('#form button')
+  await page.waitForSelector('#proof .status')
+ }
+ const exportNotes=async()=>{
+  const ready=page.waitForEvent('download')
+  await click('#export')
+  return JSON.parse(fs.readFileSync(await (await ready).path()))
+ }
+ await page.goto(start)
+ await click('[data-clause=root]')
+ await page.waitForSelector('#proof .clauseGuide')
+ await save('Fixture A','Verified by reviewer')
+ assert.match(await page.innerText('#step'),/1\/12 clause links reviewed · 1 marked verified/)
+ await save('Fixture B','Disputed')
+ assert.match(await page.innerText('.verdict'),/Verdicts differ/)
+ assert.match(await page.innerText('#step'),/1\/12 clause links reviewed · 0 marked verified · 1 with differing verdicts/)
+ assert.equal(await page.locator('#proof em:has-text("Fixture")').count(),0)
+ await open()
+ const notes=await exportNotes()
+ assert.equal(notes.length,2)
+ assert.equal(new Set(notes.map(r=>r.id)).size,2)
+ assert.equal(new Set(notes.map(r=>r.key)).size,1)
+ assert.equal(await page.locator('#modal blockquote').count(),2)
+ assert.equal(await page.locator('#modal').evaluate(x=>x.scrollWidth-x.clientWidth),0)
+ await click('#close')
+ // Keep a legacy note, an edited clause and invalid JSON alongside real records.
+ await page.evaluate(r=>{
+  const {id,termScope,claimScope,interpretation,...old}=r
+  localStorage.setItem(r.key,JSON.stringify({...old,reviewer:'Legacy fixture'}))
+  localStorage.setItem(r.key+'/note/stale',JSON.stringify({...r,id:'stale',clauseText:'Other words',reviewer:'Edited fixture'}))
+  localStorage.setItem('atlas-se2-v1/malformed','{')
+ },notes[0])
+ await page.reload()
+ await page.waitForSelector('#proof .status',{state:'attached'})
+ if(width<=960)await click('[data-panel=evidence]')
+ await open()
+ assert.equal(await page.locator('#modal blockquote').count(),2)
+ assert.match(await page.innerText('#modal'),/Earlier or unmatched reviews · 2/)
+ assert.equal((await exportNotes()).length,4)
+ await click('#close')
+ if(width<=960)await click('button[data-panel=article]')
+ await click('[data-clause=time]')
+ await page.waitForSelector('#proof .clauseGuide:has-text("From a root")')
+ assert.match(await page.innerText('.verdict'),/Unreviewed/)
+ await open()
+ await page.fill('#form input','Fixture C')
+ await page.fill('#form textarea','Keep this draft')
+ await page.selectOption('#form select','Partial correspondence')
+ await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new Error('test quota')}})
+ await click('#form button')
+ assert.match(await page.innerText('#form [role=status]'),/draft is still here/)
+ assert.equal(await page.inputValue('#form textarea'),'Keep this draft')
+ assert.deepEqual(errors,[])
+ await page.close()
+ console.log(width,'conflict, link totals, stale clause, earlier records, export and quota passed')
+}
+;(async()=>{
+ const b=await chromium.launch(process.env.CHROME?{channel:'chrome'}:{})
+ try{for(const width of [1280,390,320])await check(b,width)}finally{await b.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})
