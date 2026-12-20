@@ -3341,10 +3341,12 @@
 }
 .se2_atlas #atlasReader main.exploring #left {
   flex-direction: row;
+  overflow: hidden;
 }
 .se2_atlas #atlasReader main.exploring #space {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   height: auto;
 }
 .se2_atlas #atlasReader main.exploring #branch {

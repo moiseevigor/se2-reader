@@ -108,9 +108,28 @@ async function phone(browser){
  console.log('phone: tap, read, no sideways scroll')
 }
 
+// At every window size the tree and the text are both on screen, and the page itself does not scroll.
+async function sizes(browser){
+ const list=[[961,800],[1024,768],[1100,800],[1250,800],[1251,800],[1280,720],[1600,900],[768,1024],[375,751]]
+ for(const [width,height] of list){
+  const {page,problems,close}=await open(browser,{viewport:{width,height}},'book=0&claim=3&mode=geometry')
+  await title(page,'Exact first conjugate time')
+  await page.click(width>960?'#expand':'#panels [data-panel=map]')
+  await page.locator('#branch li.focus').waitFor({state:'attached'})
+  // Two frames, so that the canvas has answered its new size.
+  const at=await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect(),tree=box('#space'),text=box('#branch')
+   done({over:document.documentElement.scrollHeight-innerHeight,tree:tree.height,text:text.height,bottom:Math.max(tree.bottom,text.bottom)-innerHeight})
+  }))))
+  assert(at.over<=0&&at.bottom<=1&&at.tree>=200&&at.text>=200,width+'x'+height+' '+JSON.stringify(at))
+  assert.deepEqual(problems,[]);await close()
+ }
+ console.log('sizes: tree and text on screen in '+list.length+' windows')
+}
+
 async function main(){
  await links()
  const browser=await chromium.launch(process.env.CHROME?{channel:'chrome'}:{})
- try{await Promise.all([desktop(browser),phone(browser)])}finally{await browser.close()}
+ try{await Promise.all([desktop(browser),phone(browser),sizes(browser)])}finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

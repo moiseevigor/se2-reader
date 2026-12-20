@@ -910,8 +910,8 @@ h1{font:normal clamp(30px,2.7vw,46px)/1.07 var(--serif);letter-spacing:-1px;marg
  #tip:not(:empty):not([hidden]) { top: 40px; left: 12px; right: 12px; max-width: none; padding: 4px 8px; font-size: 12px; background: #f4f8f7f2; z-index: 1; }
  #atlasReader main.exploring { grid-template-columns: minmax(0, 1.75fr) minmax(400px, 1fr); }
  #atlasReader main.exploring aside, #atlasReader main.exploring #outline { display: none; }
- #atlasReader main.exploring #left { flex-direction: row; }
- #atlasReader main.exploring #space { flex: 1; min-width: 0; height: auto; }
+ #atlasReader main.exploring #left { flex-direction: row; overflow: hidden; }
+ #atlasReader main.exploring #space { flex: 1; min-width: 0; min-height: 0; height: auto; }
  #atlasReader main.exploring #branch { display: flex; width: clamp(340px, 25vw, 450px); border-left: 1px solid var(--line); }
  #branch { flex-direction: column; min-height: 0; min-width: 0; background: #f9fbfa; }
  #branch .seek { display: flex; gap: 6px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
