@@ -1,6 +1,6 @@
 export function pyramid(canvas,choose,keys=()=>{}){
  const g=canvas.getContext('2d'),tip=document.querySelector('#tip')
- let layerNames,w,h,nodes=[],lines=[],direct=[],yaw=-.46,pitch=.27,z=1,ox=0,oy=0,drag,spin=false,edges=false,hover,frame,lit=null,focus=2,counts,boxes=[],turning,flat=false,held=false,last
+ let layerNames,w,h,nodes=[],lines=[],direct=[],yaw=-.46,pitch=.27,z=1,ox=0,oy=0,drag,spin=false,edges=false,hover,frame,lit=null,focus=2,counts,boxes=[],turning,flat=false,held=false
  const q=id=>document.getElementById(id)
  function size(){let r=devicePixelRatio;w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=w*r;canvas.height=h*r;g.setTransform(r,0,0,r,0,0);draw()}
  function load(book,groups,terms,ci,ti){
@@ -50,10 +50,10 @@ export function pyramid(canvas,choose,keys=()=>{}){
   // Turn the current statement to the front right, where its labels have room.
   const here=nodes.find(n=>n.level===2&&n.active)
   if(here&&!spin&&!flat&&!held&&(here.claim!==before||!same))turn(Math.atan2(here.x,here.z)-.6,first)
-  held=false
-  // A node chosen in the text beside a zoomed tree comes into view.
+  // A node chosen in the text beside a zoomed tree comes into view; one clicked in the tree is there already.
   const seen=nodes.findLast(n=>n.active)
-  if(z>1&&(seen.u<20||seen.u>w-20||seen.v<50||seen.v>h-50)){ox+=w/2-seen.u;oy+=h/2-seen.v;draw()}
+  if(z>1&&!held&&(seen.u<20||seen.u>w-20||seen.v<50||seen.v>h-50)){ox+=w/2-seen.u;oy+=h/2-seen.v;draw()}
+  held=false
  }
  function turn(to,now){
   cancelAnimationFrame(turning)
@@ -140,7 +140,7 @@ export function pyramid(canvas,choose,keys=()=>{}){
   return rows.map(t=>{if(g.measureText(t).width<=room)return t;while(t.length>3&&g.measureText(t+'…').width>room)t=t.slice(0,-1);return t.trimEnd()+'…'})
  }
  const at=key=>{const n=+key.slice(1);return key[0]==='s'?nodes.find(x=>x.level===2&&x.claim===n):nodes.find(x=>x.level===3&&x.term===n&&x.active)??nodes.find(x=>x.level===3&&x.term===n)}
- function hit(e){const on=boxes.find(b=>e.offsetX>=b.x&&e.offsetX<=b.x+b.w&&e.offsetY>=b.y&&e.offsetY<=b.y+b.h);if(on)return on.n;let dist=e.pointerType==='touch'?22:12,best;for(let n of nodes){let d=Math.hypot(n.u-e.offsetX,n.v-e.offsetY);if(d<dist){dist=d;best=n}}return best}
+ function hit(e){const on=boxes.find(b=>e.offsetX>=b.x&&e.offsetX<=b.x+b.w&&e.offsetY>=b.y&&e.offsetY<=b.y+b.h);if(on)return on.n;let dist=e.pointerType==='touch'?22:8,best;for(let n of nodes){let d=Math.hypot(n.u-e.offsetX,n.v-e.offsetY);if(d<dist){dist=d;best=n}}return best}
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,yaw,pitch,ox,oy];tip.hidden=true}
  canvas.onpointermove=e=>{
    if(drag){let x=e.offsetX-drag[0],y=e.offsetY-drag[1]
@@ -148,12 +148,11 @@ export function pyramid(canvas,choose,keys=()=>{}){
    }else{hover=hit(e);tip.hidden=!hover;if(hover){tip.textContent=['Question','Idea','Statement','Lean'][hover.level]+' · '+hover.label}}
    draw()
  }
- // One click shows a node and leaves the tree where it is; a second click on the spot goes to it.
+ // A click chooses a node and leaves the tree where it is. It never opens or closes the large view: only the button does.
  canvas.onpointerup=e=>{
   if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<4){
-   const twice=last&&e.timeStamp-last.t<450&&Math.hypot(e.offsetX-last.x,e.offsetY-last.y)<8,a=twice?last.a:hit(e)
-   last=a&&!twice?{a,t:e.timeStamp,x:e.offsetX,y:e.offsetY}:null
-   if(a){held=true;choose(a,!!twice)}
+   const a=hit(e)
+   if(a&&choose(a))held=true
   }
   drag=null
  }
@@ -164,17 +163,16 @@ export function pyramid(canvas,choose,keys=()=>{}){
   const to=Math.max(.4,Math.min(14,z*f)),k=to/z,cy=flat?62+(h-118)/2:h/2
   ox=(x-w/2)*(1-k)+ox*k;oy=(y-cy)*(1-k)+oy*k;z=to;draw()
  }
- canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.offsetX,e.offsetY)}
+ // The small tree lets the wheel scroll the page; a pinch, or the large tree, zooms.
+ canvas.onwheel=e=>{if(!lit&&!e.ctrlKey)return;e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.offsetX,e.offsetY)}
  canvas.onkeydown=e=>{if(keys(e)||e.defaultPrevented)return;if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=e.key==='ArrowRight'?.2:e.key==='ArrowLeft'?-.2:0;pitch+=e.key==='ArrowUp'?.2:e.key==='ArrowDown'?-.2:0;draw()}
  q('plus').onclick=()=>scale(1.25);q('minus').onclick=()=>scale(.8)
- q('reset').onclick=()=>{yaw=-.46;pitch=lit&&w>420?.48:.27;ox=oy=0;z=1;draw()}
- q('flat')?.addEventListener('click',e=>{
-  flat=!flat;ox=oy=0;z=1
-  e.target.classList.toggle('on',flat);e.target.setAttribute('aria-pressed',String(flat))
-  draw()
- })
+ q('reset').onclick=()=>{yaw=-.46;pitch=lit&&w>420?.48:.27;ox=oy=0;z=1;setSpin(false);setFlat(false);setEdges(false);draw()}
+ function setFlat(next){flat=next;q('flat').classList.toggle('on',flat);q('flat').setAttribute('aria-pressed',String(flat))}
+ function setEdges(next){edges=next;q('edges').classList.toggle('on',edges);q('edges').setAttribute('aria-pressed',String(edges))}
+ q('flat').onclick=()=>{setFlat(!flat);ox=oy=0;z=1;draw()}
  load.light=(next,level)=>{if(!lit!==!next)pitch=next&&canvas.clientWidth>420?.48:.27;lit=next;focus=level;draw()}
- q('edges').onclick=e=>{edges=!edges;e.target.classList.toggle('on',edges);draw()}
+ q('edges').onclick=()=>{setEdges(!edges);draw()}
  function run(){if(!drag)yaw+=.006;draw();frame=requestAnimationFrame(run)}
  function setSpin(next){
   spin=next

@@ -32,23 +32,27 @@ const part=i=>story.length>1?(['I','II','III'][i]??i+1)+' · ':''
 let s,b,c,t,chapter,sequence=0,packet,readKey
 let map,request,branch,landed,left=''
 const phone=matchMedia('(max-width:960px)')
-function explore(level,book,claim,id){
+function explore(level,book,claim,id,open=true){
  const x=books[book].claims.concat(books[book].passages)[claim]
- change({book,claim,id:id??x.ids.find(k=>terms[k].name.endsWith('.'+preferred[book]))??x.ids[0],explore:String(level),format:'read',view:'read',route:'',focus:'claim'})
+ change({book,claim,id:id??x.ids.find(k=>terms[k].name.endsWith('.'+preferred[book]))??x.ids[0],explore:open?String(level):'',format:'read',view:'read',route:'',focus:'claim'})
 }
 // Closing keeps the choice: the article opens on it and the evidence beside it.
 function closeExplorer(){left=s.explore;change({explore:''})}
-function pickNode(a,go){
- if(go)return closeExplorer()
- if(a.level===0)explore(0,s.book,s.claim,s.id)
- else explore(a.level,s.book,a.claim,a.term)
+// A click in the tree chooses, in the small view and the large one alike. Answers whether the choice changed.
+function pickNode(a){
+ const open=s.explore!==''||phone.matches,was=location.hash
+ if(a.level===0){if(open)explore(0,s.book,s.claim,s.id)}
+ else explore(a.level,s.book,a.claim,a.term,open)
+ if(location.hash===was)return false
+ if(!open)left=String(a.level)
+ return true
 }
 phone.onchange=()=>s&&showBranch()
 function showBranch(){
  const on=s.mode==='geometry'&&s.explore!==''
  main.classList.toggle('exploring',on&&!phone.matches)
  $('expand').setAttribute('aria-pressed',String(on))
- $('expand').textContent=on?'Close':'Explore'
+ $('expand').textContent=on?'Close':'Open larger'
  branch??=explorer($('branch'),{books,terms,story,go:explore,verdict,axioms:name=>axiomsOf(name,indexDigest),lean:id=>fetchTerm(id,terms[id]).then(z=>z.lean),close:closeExplorer,read:()=>{panel('article');land(true)}})
  branch.show({book:s.book,claim:s.claim,id:s.id,level:s.explore===''?2:+s.explore},lit=>map?.light(on||phone.matches?lit:null,s.explore===''?2:+s.explore))
 }

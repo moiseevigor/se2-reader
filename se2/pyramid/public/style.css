@@ -173,6 +173,8 @@
   border-color: #41606c;
   font-size: 12px;
   padding: 5px 8px;
+  white-space: nowrap;
+  flex: none;
 }
 .se2_atlas #space button:hover, .se2_atlas #space button.on {
   background: #2a5a62;
@@ -3320,6 +3322,11 @@
 }
 
 /* Proof pyramid explorer */
+@media (min-width: 961px) {
+  .se2_atlas #atlasReader main:not(.exploring) #flat, .se2_atlas #atlasReader main:not(.exploring) #edges {
+    display: none;
+  }
+}
 .se2_atlas #branch {
   display: none;
 }

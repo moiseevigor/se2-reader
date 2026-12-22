@@ -49,6 +49,26 @@ const focus=(page,level)=>page.locator('#branch li.l'+level+'.focus').waitFor()
 async function desktop(browser){
  const {page,problems,close}=await open(browser,{viewport:{width:1600,height:900}},'book=0&claim=0&mode=geometry')
  await title(page,'Identities')
+ // The small tree: a click chooses and opens nothing, the wheel does not zoom, and no label leaves its button.
+ const find=(start,step=4)=>page.evaluate(([start,step])=>{
+  const c=document.querySelector('#graph'),t=document.querySelector('#tip'),r=c.getBoundingClientRect()
+  for(let y=50;y<r.height-60;y+=step)for(let x=10;x<r.width-10;x+=step){
+   c.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+x,clientY:r.y+y,bubbles:true}))
+   if(!t.hidden&&t.textContent.startsWith(start))return [r.x+x,r.y+y]
+  }
+ },[start,step])
+ const small=await find('Statement · 3.4');assert(small,'3.4 is not in the small tree')
+ await page.mouse.dblclick(...small);await title(page,'Exact first conjugate time')
+ assert(!await page.locator('#branch').isVisible());assert(await page.locator('#outline').isVisible())
+ const view=()=>page.evaluate(()=>document.querySelector('#graph').toDataURL())
+ await page.mouse.move(5,5);const still=await view();await page.mouse.move(small[0],small[1]);await page.mouse.wheel(0,-300)
+ await page.mouse.move(5,5);await page.waitForTimeout(100);assert.equal(await view(),still,'the wheel moved the small tree')
+ for(const width of [961,1024,1158,1600]){
+  await page.setViewportSize({width,height:900})
+  const out=await page.evaluate(()=>[...document.querySelectorAll('#space button')].filter(b=>b.offsetWidth&&(b.scrollWidth>b.clientWidth||b.getBoundingClientRect().right>document.querySelector('#space').getBoundingClientRect().right)).map(b=>b.id))
+  assert.deepEqual(out,[],'labels at '+width)
+ }
+ await page.evaluate(()=>{location.hash='book=0&claim=0&mode=geometry'});await title(page,'Identities')
  await page.click('#expand');await focus(page,2)
  assert(await page.locator('#reading').isVisible())
  // Every Lean result of Paper I brings the article to its own marked passage, in view.
@@ -87,7 +107,7 @@ async function desktop(browser){
   }
  })
  assert(spot,'4.1 is not in the tree');await page.mouse.click(...spot);await title(page,'Conjugate times in every cell')
- // One click kept the explorer open; From above works; a double-click closes it on the node.
+ // One click kept the explorer open; From above works; a double-click is only a click, and the button closes.
  assert(await page.locator('#branch').isVisible())
  await page.click('#flat');assert.equal(await page.getAttribute('#flat','aria-pressed'),'true')
  const lean=await page.evaluate(()=>{
@@ -100,7 +120,10 @@ async function desktop(browser){
  await page.mouse.click(...lean);await focus(page,3)
  await page.waitForFunction(()=>/theorem|lemma/.test(document.querySelector('#branch [data-lean]')?.textContent))
  const chosen=await page.locator('#branch .l3 code').first().textContent()
- await page.waitForTimeout(500);await page.mouse.dblclick(...lean);await page.locator('#outline').waitFor()
+ await page.waitForTimeout(500);await page.mouse.dblclick(...lean);await page.waitForTimeout(200)
+ assert(await page.locator('#branch').isVisible());await page.click('#reset')
+ assert.equal(await page.getAttribute('#flat','aria-pressed'),'false')
+ await page.click('#expand');await page.locator('#outline').waitFor()
  assert(!await page.locator('#branch').isVisible())
  assert.equal(await page.evaluate(()=>fetch('atlas.json').then(r=>r.json()).then(t=>t[+new URLSearchParams(location.hash.slice(1)).get('id')].name.split('.').at(-1))),chosen)
  await page.click('#expand');await focus(page,2)
