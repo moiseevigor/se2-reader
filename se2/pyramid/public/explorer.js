@@ -1,6 +1,5 @@
 // The branch column beside the pyramid: what the current branch says, its neighbours, and what it rests on or supports.
 import {escape as e} from './term.js'
-import {story} from './story.js'
 
 const short=name=>name.split('.').at(-1)
 const roman=['I','II','III']
@@ -55,7 +54,7 @@ export function relations(books,terms){
  return {all,homes,lean,statement}
 }
 
-export function explorer(host,{books,terms,go,verdict,axioms,lean,close,read}){
+export function explorer(host,{books,terms,story,go,verdict,axioms,lean,close,read}){
  const rel=relations(books,terms)
  let state,deep=false,query='',more=new Set()
  host.innerHTML='<p class="says" role="status"></p><div class="seek"><input type="search" aria-label="Search statements and Lean results" placeholder="Search statements and Lean results"><button data-close aria-label="Close the explorer">✕</button></div><div class="walk"></div><button class="read" data-read>Read in the article →</button>'

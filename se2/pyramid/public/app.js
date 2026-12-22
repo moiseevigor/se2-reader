@@ -1,48 +1,34 @@
-import {clauseScope} from './clause-scope.js'
+import {config,story,tour,steps,notes as remarks,storage} from './config.js'
 import {callInputs} from './call-inputs.js'
 import {showAxioms,axiomsOf} from './axioms.js'
 import {passageReviews} from './passage-reviews.js'
-import {rankGuide,rankStep,rankNote} from './kernel-rank.js'
-import {kernelGuide} from './kernel-guide.js'
-import {rotationGuide,rotationNote} from './rotation-guide.js'
-import {stepTargets,stepGuides,stepLocation} from './step-reviews.js'
-import {proofSteps,stepGuide,stepContext,restoreStep} from './proof-steps.js'
-import {marginGuide,marginContext} from './anchor-margins.js'
 import {inputPanel} from './inputs.js'
-import {guideSearch} from './guide-search.js'
-import {attachInversionReviews,inversionPositions,inversionLocation,reviewInversionUse} from './inversion-reviews.js'
-import {clockGuide,clockNote,clockPosition} from './clock-gap.js'
-import {windingGuide,windingPosition,windingNote} from './winding.js'
-import {incidenceGuide,premise,premisePositions,explainPremise,incidenceLocation} from './incidence-path.js'
-import {guideLinks,showLinks} from './guide-links.js'
-import {branches,branchButton} from './branches.js'
-import {extrema,extremaButton} from './extrema.js'
 import {checkedSource,readingEdition} from './editions.js'
 import {readReviews,linkNotes,judgment,saveReview,statuses} from './manuscript-reviews.js'
-import {foldSign,foldBranchLabel} from './fold-sign.js'
-import {slopeGuide,slopeNote,slopePosition} from './slope-guide.js'
-import {foldGuide} from './fold-path.js'
 import {reviewIndex} from './position-reviews.js'
-import {roots,rootButton} from './roots.js'
-import {continuity,continuityButton} from './continuity.js'
-import {crossingClauses,crossingUse,crossingStep,attachCrossing,crossingContext} from './crossing.js'
 import {readingPath,rememberCitation,restoreCitation,strategy,useInCaller} from './reading-path.js'
-import {cutConverse} from './cut-converse.js'
 import {digest,clauses,clauseText,cutStep,matchesEdition} from './clauses.js'
 import {annotateClaim,level,labels} from './coverage.js'
-import {story,tour,steps} from './story.js'
 import {explorer} from './explorer.js'
 import {finder,kernelStep,explanationList} from './finder.js'
 import {escape as e,fetchTerm,signature} from './term.js'
+// A project may bring guides written for its own manuscripts. They load beside its data, so nothing waits in line.
+const [guides,books,rawIndex]=await Promise.all([import(config.guides?'./guides.js':'./no-guides.js'),fetch('books.json').then(r=>r.json()),fetch('atlas.json').then(r=>r.text())])
+const {clauseScope,rankGuide,rankStep,rankNote,kernelGuide,rotationGuide,rotationNote,stepTargets,stepGuides,stepLocation,proofSteps,stepGuide,
+ stepContext,restoreStep,marginGuide,marginContext,guideSearch,attachInversionReviews,inversionPositions,inversionLocation,reviewInversionUse,
+ clockGuide,clockNote,clockPosition,windingGuide,windingPosition,windingNote,incidenceGuide,premise,premisePositions,explainPremise,incidenceLocation,
+ guideLinks,showLinks,branches,branchButton,extrema,extremaButton,foldSign,foldBranchLabel,slopeGuide,slopeNote,slopePosition,foldGuide,roots,
+ rootButton,continuity,continuityButton,crossingClauses,crossingUse,crossingStep,attachCrossing,crossingContext,cutConverse}=guides
 const $=id=>document.getElementById(id)
-const [books,rawIndex]=await Promise.all([fetch('books.json').then(r=>r.json()),fetch('atlas.json').then(r=>r.text())])
 const terms=JSON.parse(rawIndex)
 const indexDigest=digest(rawIndex)
 const axiomPanel='<details class="axioms"><summary>Checking archived axioms…</summary></details>'
 const locations=terms.map(()=>[])
 books.forEach((b,i)=>b.claims.concat(b.passages).forEach((x,j)=>x.ids.forEach(id=>locations[id].push([i,j]))))
 const index=new Map(terms.map((t,i)=>[t.name,i]))
-const preferred=['least_stationary_time','first_sheet_Q_pos','symmetric_far_field_count']
+const preferred=config.preferred||[]
+// Manuscripts are numbered only when there are several.
+const part=i=>story.length>1?(['I','II','III'][i]??i+1)+' · ':''
 let s,b,c,t,chapter,sequence=0,packet,readKey
 let map,request,branch,landed,left=''
 const phone=matchMedia('(max-width:960px)')
@@ -63,7 +49,7 @@ function showBranch(){
  main.classList.toggle('exploring',on&&!phone.matches)
  $('expand').setAttribute('aria-pressed',String(on))
  $('expand').textContent=on?'Close':'Explore'
- branch??=explorer($('branch'),{books,terms,go:explore,verdict,axioms:name=>axiomsOf(name,indexDigest),lean:id=>fetchTerm(id,terms[id]).then(z=>z.lean),close:closeExplorer,read:()=>{panel('article');land(true)}})
+ branch??=explorer($('branch'),{books,terms,story,go:explore,verdict,axioms:name=>axiomsOf(name,indexDigest),lean:id=>fetchTerm(id,terms[id]).then(z=>z.lean),close:closeExplorer,read:()=>{panel('article');land(true)}})
  branch.show({book:s.book,claim:s.claim,id:s.id,level:s.explore===''?2:+s.explore},lit=>map?.light(on||phone.matches?lit:null,s.explore===''?2:+s.explore))
 }
 // Bring the article to the branch item that was chosen, and say where it landed.
@@ -172,7 +158,15 @@ function modal(title,html){
  $('modal').scrollTop=0
 }
 function intro(){
- modal('Three questions about one endpoint map','<p>Fix an initial covector and a positive travel time. The exponential map returns a position and heading. Differentiate it, restrict it to critical sources, then invert it.</p>'+story.map((a,i)=>'<h3>'+['I','II','III'][i]+' · '+a.question+'</h3><p>'+a.lead+'</p>'+statement(i,a.start)).join('')+'<h3>Guided reading · 22 stops</h3>'+tour.map(([i,j])=>statement(i,j)).join('')+'<h3>Other arguments</h3><p><a href="heilbronn.html">Sixteen points · Does a witness prove optimality? →</a></p><p><a href="scope.html#rewrite">Why does rewriting an inequality work? →</a></p><p><a href="scope.html">Which assumption? · Trace two uses in a positivity proof →</a></p><p><a href="induction.html">Induction · Which proof uses the hypothesis? →</a></p><p><a href="midpoint.html">SE(2) · Why four equations matter →</a></p><p>The pyramid groups statements by mathematical purpose. Lean links show direct constant occurrences between indexed theorem bodies. Neither placement nor a reference establishes logical necessity.</p>')
+ const {title=story[0].title,lead='',links=[]}=config.intro||{}
+ // Links lead only to pages of this atlas.
+ const pages=links.filter(([to])=>/^[\w-]+\.html(#[\w-]+)?$/.test(to))
+ modal(title,(lead?'<p>'+e(lead)+'</p>':'')+
+  story.map((a,i)=>'<h3>'+e(part(i)+a.question)+'</h3><p>'+e(a.lead)+'</p>'+statement(i,a.start)).join('')+
+  (tour.length?'<h3>Guided reading · '+tour.length+' stops</h3>'+tour.map(([i,j])=>statement(i,j)).join(''):'')+
+  (story.length===1?'<h3>Sections</h3>'+story[0].groups.map(g=>'<p><b>'+e(g[1])+'</b><br>'+e(g[2])+'</p>').join(''):'')+
+  (pages.length?'<h3>Other arguments</h3>'+pages.map(([to,label])=>'<p><a href="'+to+'">'+e(label)+' →</a></p>').join(''):'')+
+  '<p>The pyramid groups statements by mathematical purpose. Lean links show direct constant occurrences between indexed theorem bodies. Neither placement nor a reference establishes logical necessity.'+(remarks.links?' '+e(remarks.links):'')+'</p>')
 }
 function termRow(id,caption=''){
  let x=terms[id]
@@ -223,7 +217,7 @@ function unavailableEdition(problem,lines){
  packet=null
 }
 function reviewKey(id,clause){
- return 'atlas-se2-v1/'+b.sha+'/'+c.id+'/'+terms[id].sha+(clause?'/clause-v1/'+clause:'')
+ return storage+b.sha+'/'+c.id+'/'+terms[id].sha+(clause?'/clause-v1/'+clause:'')
 }
 function description(id,clause){
  const term=terms[id]
@@ -363,7 +357,7 @@ function linkRole(mark,id){
 function paint(){
  $('coverage').setAttribute('aria-pressed',String(showCoverage))
  $('reader').classList.toggle('covered',showCoverage)
- $('reader').querySelector('.legend button').textContent=clauseMark('expansion')?'3 proof steps · 4 links ↗':clauseMark('root')?'7 clauses · 3 matches · 3 related · 1 conditional ↗':c.id==='thm:first'?'Clause map unavailable · source links only ↗':level(c)+' · '+c.ids.filter(id=>anchors(id).length).length+'/'+c.ids.length+' results located ↗'
+ $('reader').querySelector('.legend button').textContent=clauseMark('expansion')?'3 proof steps · 4 links ↗':clauseMark('root')?'7 clauses · 3 matches · 3 related · 1 conditional ↗':config.guides&&c.id==='thm:first'?'Clause map unavailable · source links only ↗':level(c)+(c.ids.length?' · '+c.ids.filter(id=>anchors(id).length).length+'/'+c.ids.length+' results located ↗':'')
  const seen=new Set()
  for(const el of $('reader').querySelectorAll('[data-links]')){
   let ids=el.dataset.links.split(',').map(Number)
@@ -397,6 +391,7 @@ function locate(id,wholeLink=false){
 }
 function reveal(){
  panel('article')
+ if(!t)return
  const mark=anchors(s.id).find(el=>!s.phrase||isSelected(el))
  if(!mark||!$('reading').classList.contains('flow')){textEvidence();return}
  mark.scrollIntoView({block:'center',inline:'nearest'})
@@ -541,14 +536,16 @@ function reviews(){
  const entries=readReviews()
  const listing='<h3>Local reviews · '+entries.length+'</h3>'+entries.map(x=>action(e(x.status+' · '+(x.clause?x.clause+' · ':'')+x.reviewer+' · '+x.name),'data-return="'+e(x.url)+'"','termRow')).join('')+'<button id="export">Export reviews</button>'
  function attachList(){
+  if(config.guides){
   const compare=document.createElement('a')
   compare.href='review-comparison.html'
   compare.target='_blank'
   compare.rel='noopener'
   compare.textContent='Compare two guide review files ↗'
   $('modal').prepend(compare)
+  }
   reviewIndex($('modal'),reopenPosition)
-  $('export').onclick=()=>{let a=document.createElement('a');a.download='se2-reviews.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(entries,null,2)]));a.click();URL.revokeObjectURL(a.href)}
+  $('export').onclick=()=>{let a=document.createElement('a');a.download=config.key+'-reviews.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(entries,null,2)]));a.click();URL.revokeObjectURL(a.href)}
  }
  if(!$('referenceStatus')){
   modal('Saved reviews','<p>New reviews require a matched manuscript view.</p>'+listing)
@@ -627,11 +624,11 @@ function reviews(){
 function written(){
  if(!c.cites)return ''
  let refs=Object.entries(c.cites),uses=c.used
- let q=c.proof?action((c.assembled?'See synthesis':'Read proof')+' · L'+c.proof[0],'data-written'):'<p>Open conjecture. The linked proofs use additional assumptions.</p>'
+ let q=c.proof?action((c.assembled?'See synthesis':'Read proof')+' · L'+c.proof[0],'data-written'):c.status==='open'?'<p>Open conjecture. The linked proofs use additional assumptions.</p>':''
  return '<details class="written"><summary>Written argument · '+refs.length+' links</summary>'+q+
  refs.map(([j,line])=>statement(s.book,+j)+'<small>Source L'+line+'</small>').join('')+
  (uses.length?'<h4>Used in</h4>'+uses.map(j=>statement(s.book,j)).join(''):'')+
- '<p>References in the written argument, including the two assembled counts. A citation may provide context. Use the proof term for compiled uses.</p></details>'
+ '<p>References in the written argument. '+(remarks.references?e(remarks.references)+' ':'')+'A citation may provide context. Use the proof term for compiled uses.</p></details>'
 }
 function proof(scope){
  const history=notes(s.id,s.clause)
@@ -667,7 +664,7 @@ function proof(scope){
   html+='<p>'+e(rec.status)+' · '+e(rec.reviewer)+' · '+e(rec.reason)+'</p>'
   if(rec.inspectedPath)html+=action('Position saved with review →','data-route="'+e(rec.inspectedPath)+'"')
  }
- html+='<details><summary>Source, hashes and limits</summary><p>Lean 4.33.1 · matched the referenced constant at the recorded path in the archived theorem body. This does not certify the surrounding prose or discharge additional hypotheses.</p><code>'+e(t.name)+'<br>'+e(t.path)+'<br>→ '+e(t.dep)+'</code><p>'+e(t.module)+' · L'+t.line+'</p><small>Compiled object SHA-256</small><code>'+t.hash+'</code><small>Expression packet SHA-256</small><code>'+t.sha+'</code><small>Article SHA-256</small><code>'+b.sha+'</code></details>'
+ html+='<details><summary>Source, hashes and limits</summary><p>'+(config.lean?'Lean '+e(config.lean)+' · m':'M')+'atched the referenced constant at the recorded path in the archived theorem body. This does not certify the surrounding prose or discharge additional hypotheses.</p><code>'+e(t.name)+'<br>'+e(t.path)+'<br>→ '+e(t.dep)+'</code><p>'+e(t.module)+' · L'+t.line+'</p><small>Compiled object SHA-256</small><code>'+t.hash+'</code><small>Expression packet SHA-256</small><code>'+t.sha+'</code><small>Article SHA-256</small><code>'+b.sha+'</code></details>'
  for(let side of ['value','type']){
    let list=Object.entries(t.links[side])
    if(list.length)html+='<details><summary>Indexed '+(side==='value'?'proof':'type')+' references · '+list.length+'</summary>'+list.map(([id,path])=>termRow(+id)+action('Show use'+foldBranchLabel(t,packet,side+path),'data-route="'+side+path+'"')).join('')+'</details>'
@@ -678,7 +675,7 @@ function proof(scope){
 }
 function textEvidence(){
  let other=books.find(a=>t.source===a.file)
- modal('Manuscript evidence','<h3>'+e(c.title)+'</h3><p>'+e(c.scope)+'</p><p>'+e(t.source)+' · line '+t.at+' · '+e(t.claim)+'</p><pre><mark>'+e(t.quote)+'</mark></pre>'+locations[s.id].filter(([i,j])=>i!==s.book||j!==s.claim).map(([i,j])=>action('Also linked to '+e(books[i].claims.concat(books[i].passages)[j].title),'data-cross="'+i+','+j+'"')).join('')+'<h3>'+e(t.title)+'</h3><p>'+e(t.scope)+'</p><p>Lean occurrence replayed · Human judgment · '+e(verdict(s.id,s.clause))+'</p>'+action('Review this correspondence','data-review')+'<p>The page marker uses nearby typesetting coordinates, within two lines of the source for this collection. The excerpt above is exact.</p><a href="'+other.file+'" download>Download the pinned TeX</a><p>'+other.sha+'</p>'+termRow(s.id))
+ modal('Manuscript evidence','<h3>'+e(c.title)+'</h3><p>'+e(c.scope)+'</p><p>'+e(t.source)+' · line '+t.at+' · '+e(t.claim)+'</p><pre><mark>'+e(t.quote)+'</mark></pre>'+locations[s.id].filter(([i,j])=>i!==s.book||j!==s.claim).map(([i,j])=>action('Also linked to '+e(books[i].claims.concat(books[i].passages)[j].title),'data-cross="'+i+','+j+'"')).join('')+'<h3>'+e(t.title)+'</h3><p>'+e(t.scope)+'</p><p>Lean occurrence replayed · Human judgment · '+e(verdict(s.id,s.clause))+'</p>'+action('Review this correspondence','data-review')+'<p>'+e(remarks.marker||'The page marker uses nearby typesetting coordinates.')+' The excerpt above is exact.</p><a href="'+other.file+'" download>Download the pinned TeX</a><p>'+other.sha+'</p>'+termRow(s.id))
 }
 function choosePage(x){select(s.book,b.claims.concat(b.passages).indexOf(x))}
 async function retryReference(){
@@ -720,7 +717,7 @@ async function render(requestedReview){
  updateGeometry(serial,all)
  $('content').replaceChildren()
  $('step').replaceChildren()
- let primary=s.focus==='proof',source=primary?books.find(x=>x.file===t.source):b
+ let primary=!!t&&s.focus==='proof',source=primary?books.find(x=>x.file===t.source):b
  let position=s.focus==='written'&&c.proof?c.proof[1]:primary?t.spot:c.spot
  let pageKey=source.file+position.join('-')
  let reflow=s.format==='read'&&c.kind!=='passage'&&s.focus==='claim'
@@ -757,7 +754,7 @@ async function render(requestedReview){
     if(serial!==sequence)return
     $('reader').dataset.key=key
     let idea=steps[c.id]||group[2]
-    $('reader').innerHTML='<div class="paperInner"><div class="kicker">'+story[s.book].title+' &nbsp; / &nbsp; '+c.number+'</div><h1>'+e(c.title)+'</h1><p class="question">'+e(story[s.book].question)+'</p><div id="callerUse"></div><p class="guide">'+e(idea)+'</p><button class="strategy" data-strategy>Proof strategy &amp; references →</button><div class="legend"><button data-list>'+e(level(c))+' ↗</button><span>Linked</span><span>Selected</span>'+(c.id==='thm:first'?'<span>Conditional</span><span>Related</span>':'')+'</div><div class="prose">'+fragment+'</div><div class="continue">'+action('See Lean evidence','data-mode="lean"')+action('Next argument →','data-next')+'</div></div>'
+    $('reader').innerHTML='<div class="paperInner"><div class="kicker">'+e(story[s.book].title)+' &nbsp; / &nbsp; '+c.number+'</div><h1>'+e(c.title)+'</h1><p class="question">'+e(story[s.book].question)+'</p><div id="callerUse"></div><p class="guide">'+e(idea)+'</p><button class="strategy" data-strategy>Proof strategy &amp; references →</button><div class="legend"><button data-list>'+e(level(c))+' ↗</button><span>Linked</span><span>Selected</span>'+(config.guides&&c.id==='thm:first'?'<span>Conditional</span><span>Related</span>':'')+'</div><div class="prose">'+fragment+'</div><div class="continue">'+action('See Lean evidence','data-mode="lean"')+action('Next argument →','data-next')+'</div></div>'
     annotateClaim($('reader').querySelector('.prose'),c,terms,lines,edition)
     if(clauseMark('continuity')){
      const guides=document.createElement('div')
@@ -818,7 +815,12 @@ async function render(requestedReview){
    reveal()
  }
  if(s.mode==='article'){
-  $('step').innerHTML='<small id="referenceStatus">Reference not checked in article mode.</small>'
+  $('step').innerHTML=t?'<small id="referenceStatus">Reference not checked in article mode.</small>':'<small>No Lean theorem is linked to this statement.</small>'
+  return
+ }
+ if(!t){
+  $('step').innerHTML='<div class="sectionTitle"><span class="eyebrow">'+e(c.kind)+' '+c.number+'</span>'+action('Next →','data-next')+'</div><h2>'+e(c.title)+'</h2>'
+  $('content').innerHTML='<p><b>No Lean theorem is linked to this statement.</b> The article text, its proof and its cross-references are shown. There is no formal evidence to inspect here.</p><details class="idea" open><summary>'+e(group[1])+'</summary><p>'+e(steps[c.id]||group[2])+'</p></details>'+written()
   return
  }
  let special=c.status==='open'?'Open conjecture':c.status==='conditional'?'Conditional on the conjecture':c.kind
@@ -959,7 +961,9 @@ async function render(requestedReview){
   $('proof').innerHTML='<p role="alert">'+e(err.message)+'</p>'+action('Retry reference check','data-retry-reference')
  }
 }
-$('book').innerHTML=story.map((a,i)=>'<option value="'+i+'">'+['I','II','III'][i]+' · '+a.title+'</option>').join('')
+document.title=config.name+' · Proof Atlas'
+document.querySelector('.division').textContent=config.name
+$('book').innerHTML=story.map((a,i)=>'<option value="'+i+'">'+e(part(i)+a.title)+'</option>').join('')
 $('book').onchange=event=>select(+event.target.value,story[+event.target.value].start)
 $('search').onclick=find;$('review').onclick=reviews;$('close').onclick=()=>$('dialog').close()
 $('browse').onclick=()=>{
@@ -1134,5 +1138,6 @@ window.onhashchange=()=>{
  if($('dialog').open&&$('modal').querySelector('#roots,#continuity,#branches,#extrema,#foldSign'))$('dialog').close()
  render()
 }
+// Before this line a tap would have been lost.
+document.body.inert=false
 render()
-

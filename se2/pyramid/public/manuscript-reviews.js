@@ -1,5 +1,5 @@
 // Each key describes a manuscript/declaration link. Each save has its own storage slot.
-const prefix='atlas-se2-v1/'
+import {storage as prefix} from './config.js'
 export const statuses=['Needs review','Verified by reviewer','Partial correspondence','Disputed']
 let byLink=new Map()
 

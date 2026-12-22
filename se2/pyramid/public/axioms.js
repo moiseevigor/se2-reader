@@ -1,6 +1,6 @@
 import {digest} from './clauses.js'
+import {config,notes} from './config.js'
 
-const sha='efc0e73464bbb70896381071336421d180e483be7590f55b8254dafaeeb215c5'
 const gloss={
  'Classical.choice':'Choose an element of a nonempty type.',
  'Quot.sound':'Related representatives define equal elements of the quotient.',
@@ -9,7 +9,7 @@ const gloss={
 let report
 async function load(indexDigest){
  const raw=await (await fetch('axioms.json')).text()
- if(await digest(raw)!==sha)throw Error('Different axiom report')
+ if(config.pins?.axioms&&await digest(raw)!==config.pins.axioms)throw Error('Different axiom report')
  const data=JSON.parse(raw)
  if(data.index!==await indexDigest)throw Error('Different theorem index')
  return data.axioms
@@ -40,7 +40,7 @@ export async function showAxioms(host,name,indexDigest){
    host.append(line)
   }
   const limits=document.createElement('p')
-  limits.textContent='From the compiled Lean 4.33.1 axiom table, including indirect dependencies. Eleven imported modules were missing from the archive, so a full import was unavailable. This check cannot establish that the theorem matches the passage.'
+  limits.textContent='From the compiled Lean '+(config.lean?config.lean+' ':'')+'axiom table, including indirect dependencies. '+(notes.axioms?notes.axioms+' ':'')+'This check cannot establish that the theorem matches the passage.'
   host.append(limits)
  }catch{
   summary.textContent='Archived axioms unavailable'

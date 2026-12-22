@@ -14,6 +14,16 @@ python3 -B se2/pyramid/serve.py
 
 Then open <http://127.0.0.1:8766/>. Use this server and not `python3 -m http.server`, which drops connections under the reader's parallel loads. Python 3.10 or later.
 
+## One reader, many atlases
+
+`se2/pyramid/template.json` lists the files of the reader itself. They hold nothing about these three manuscripts, so the same files show any atlas.
+
+- **Data:** everything else in `public`. `atlas.config.json` holds the atlas's name, its reading order and its words (format `ProofAtlas/2`).
+- **Guides:** the interactive explanations written for these manuscripts. The reader loads them through `guides.js` only when the settings say `"guides": true`.
+- **Bistro Research** serves the listed files itself, from a pinned commit of this repository, and takes only the data from a project. The data format is described at <https://bistroresearch.com/proof-atlas-data.md>.
+
+`node se2/pyramid/template-test.cjs` opens the listed files with another project's data and fails when they still need a file of this one.
+
 ## Explore the proof pyramid
 
 **Explore** shows the tree, the current branch in words, and the article, which moves at every click. On a phone it is under **Geometry**.

@@ -1,13 +1,13 @@
 import {digest} from './clauses.js'
+import {config} from './config.js'
 import {positionVerdicts} from './position-reviews.js'
 
-const edition='d7c730f1b8cf76453b74a6c1643e68435594f8160709ade399baf23cb1d2fcf7'
 const titles={kernelLine:'II · Kernel line',kernelRank:'II · Kernel line and rank',pair:'II · Exactly two roots',kernel:'II · Kernel pairings',roots:'I · First root',continuity:'I · Continuity',branches:'I · Inverse branches',
  extrema:'I · Extreme phases',foldSign:'II · Fold sign',incidence:'II · Two maxima',
  winding:'III · Winding',clock:'III · Clock gap',cusp:'III · Cusp bounds',duration:'III · Return control',origin:'III · Initial position'}
 export async function loadGuideIndex(){
  const raw=await (await fetch('guide-index.json')).text()
- if(await digest(raw)!==edition)throw Error('Index mismatch')
+ if(await digest(raw)!==config.pins?.guides)throw Error('Index mismatch')
  return JSON.parse(raw)
 }
 let resume

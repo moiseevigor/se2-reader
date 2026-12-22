@@ -15,7 +15,7 @@ export function pyramid(canvas,choose,keys=()=>{}){
    if(parent)lines.push([parent,a])
    layers[level].push(a);nodes.push(a);return a
   }
-  let root=add(0,null,0,null,book.label??'SE(2) · '+book.file.split('_')[0],true)
+  let root=add(0,null,0,null,book.label??book.file.split('_')[0],true)
   groups.forEach(([start,title],i)=>{
     let end=groups[i+1]?.[0]??book.claims.length
     let topic=add(1,root,start,null,title,ci>=start&&ci<end)

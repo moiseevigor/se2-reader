@@ -1,4 +1,5 @@
 import {clauses} from './clauses.js'
+import {config} from './config.js'
 // Align reflowed text to the pinned source. Only retain exact, unique token
 // windows within the corresponding statement or proof. Math is one unit.
 const words=/[\p{L}\p{N}]+/gu
@@ -137,11 +138,12 @@ export function annotateClaim(prose,c,terms,lines,edition=false){
  }
 }
 export function level(c){
+ if(!c.ids.length)return 'No Lean theorem linked'
+ if(config.levels?.[c.id])return config.levels[c.id]
  if(c.status==='open')return 'Open conjecture'
  if(c.status==='conditional')return 'Conditional'
  if(c.kind==='passage')return 'Passage link'
  if(/^full stated conclusion/i.test(c.scope))return 'Full within stated scope'
- if(c.id==='thm:first')return 'Partial · cut formula assumed'
  return 'Linked results · see limits'
 }
 export const labels={linked:'Source link',clause:'Clause match',related:'Related result',conditional:'Conditional'}
