@@ -624,7 +624,7 @@ function reviews(){
 function written(){
  if(!c.cites)return ''
  let refs=Object.entries(c.cites),uses=c.used
- let q=c.proof?action((c.assembled?'See synthesis':'Read proof')+' · L'+c.proof[0],'data-written'):c.status==='open'?'<p>Open conjecture. The linked proofs use additional assumptions.</p>':''
+ let q=c.proof&&config.pdf!==false?action((c.assembled?'See synthesis':'Read proof')+' · L'+c.proof[0],'data-written'):c.status==='open'?'<p>Open conjecture. The linked proofs use additional assumptions.</p>':''
  return '<details class="written"><summary>Written argument · '+refs.length+' links</summary>'+q+
  refs.map(([j,line])=>statement(s.book,+j)+'<small>Source L'+line+'</small>').join('')+
  (uses.length?'<h4>Used in</h4>'+uses.map(j=>statement(s.book,j)).join(''):'')+
@@ -720,6 +720,7 @@ async function render(requestedReview){
  let primary=!!t&&s.focus==='proof',source=primary?books.find(x=>x.file===t.source):b
  let position=s.focus==='written'&&c.proof?c.proof[1]:primary?t.spot:c.spot
  let pageKey=source.file+position.join('-')
+ if(config.pdf===false){s.format='read';s.focus='claim'}
  let reflow=s.format==='read'&&c.kind!=='passage'&&s.focus==='claim'
  $('reading').classList.toggle('flow',reflow)
  const caller=readingPath().at(-1)
@@ -731,6 +732,8 @@ async function render(requestedReview){
  }
  $('format').textContent=reflow?'Full page':'Reading view'
  $('format').disabled=c.kind==='passage'
+ // An atlas may come without the article's PDF.
+ $('format').hidden=$('pdf').hidden=config.pdf===false
  $('pdf').href=source.file.replace('.tex','.pdf')+'#page='+position[0]
  $('coverage').disabled=true
  if(reflow){
@@ -754,7 +757,7 @@ async function render(requestedReview){
     if(serial!==sequence)return
     $('reader').dataset.key=key
     let idea=steps[c.id]||group[2]
-    $('reader').innerHTML='<div class="paperInner"><div class="kicker">'+e(story[s.book].title)+' &nbsp; / &nbsp; '+c.number+'</div><h1>'+e(c.title)+'</h1><p class="question">'+e(story[s.book].question)+'</p><div id="callerUse"></div><p class="guide">'+e(idea)+'</p><button class="strategy" data-strategy>Proof strategy &amp; references →</button><div class="legend"><button data-list>'+e(level(c))+' ↗</button><span>Linked</span><span>Selected</span>'+(config.guides&&c.id==='thm:first'?'<span>Conditional</span><span>Related</span>':'')+'</div><div class="prose">'+fragment+'</div><div class="continue">'+action('See Lean evidence','data-mode="lean"')+action('Next argument →','data-next')+'</div></div>'
+    $('reader').innerHTML='<div class="paperInner"><div class="kicker">'+e(story[s.book].title)+' &nbsp; / &nbsp; '+c.number+'</div><h1>'+e(c.title)+'</h1><p class="question">'+e(story[s.book].question)+'</p><div id="callerUse"></div><p class="guide">'+e(idea)+'</p><button class="strategy" data-strategy>Proof strategy &amp; references →</button><div class="legend"><button data-list>'+e(level(c))+' ↗</button><span>Linked</span><span>Selected</span>'+(config.guides&&c.id==='thm:first'?'<span>Conditional</span><span>Related</span>':'')+'</div><div class="prose">'+fragment+'</div><div class="continue">'+(t?action('See Lean evidence','data-mode="lean"'):'')+action('Next argument →','data-next')+'</div></div>'
     annotateClaim($('reader').querySelector('.prose'),c,terms,lines,edition)
     if(clauseMark('continuity')){
      const guides=document.createElement('div')

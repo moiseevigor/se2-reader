@@ -76,6 +76,12 @@ const server=http.createServer((req,res)=>{
  await page.goto(base+'#book=0&claim=0&mode=article&format=pdf')
  await page.waitForSelector('#paper canvas')
  assert.deepEqual(problems,[])
+ // Without a PDF or Lean, nothing leads to them.
+ made['atlas.config.json']={...config,pdf:false}
+ await page.goto(base+'?bare#book=0&claim='+BARE+'&mode=lean&format=pdf')
+ await page.waitForSelector('#reader .prose')
+ assert.equal(await page.locator('#format:visible,#pdf:visible,[data-written]:visible').count(),0)
+ assert.equal(await page.getByText('See Lean evidence').count(),0)
  // Data that is not in the published form says so.
  made['atlas.config.json']={story:[]}
  await page.goto(base+'?again');await page.waitForFunction(()=>document.querySelector('#reader').textContent.includes('ProofAtlas/2'))
