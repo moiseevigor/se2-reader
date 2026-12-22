@@ -44,14 +44,16 @@ books.forEach((b,i)=>b.claims.concat(b.passages).forEach((x,j)=>x.ids.forEach(id
 const index=new Map(terms.map((t,i)=>[t.name,i]))
 const preferred=['least_stationary_time','first_sheet_Q_pos','symmetric_far_field_count']
 let s,b,c,t,chapter,sequence=0,packet,readKey
-let map,request,branch,landed
+let map,request,branch,landed,left=''
 const phone=matchMedia('(max-width:960px)')
 function explore(level,book,claim,id){
  const x=books[book].claims.concat(books[book].passages)[claim]
  change({book,claim,id:id??x.ids.find(k=>terms[k].name.endsWith('.'+preferred[book]))??x.ids[0],explore:String(level),format:'read',view:'read',route:'',focus:'claim'})
 }
-function closeExplorer(){change({explore:''})}
-function pickNode(a){
+// Closing keeps the choice: the article opens on it and the evidence beside it.
+function closeExplorer(){left=s.explore;change({explore:''})}
+function pickNode(a,go){
+ if(go)return closeExplorer()
  if(a.level===0)explore(0,s.book,s.claim,s.id)
  else explore(a.level,s.book,a.claim,a.term)
 }
@@ -61,17 +63,19 @@ function showBranch(){
  main.classList.toggle('exploring',on&&!phone.matches)
  $('expand').setAttribute('aria-pressed',String(on))
  $('expand').textContent=on?'Close':'Explore'
- branch??=explorer($('branch'),{books,terms,go:explore,verdict,axioms:name=>axiomsOf(name,indexDigest),close:closeExplorer,read:()=>{panel('article');land(true)}})
+ branch??=explorer($('branch'),{books,terms,go:explore,verdict,axioms:name=>axiomsOf(name,indexDigest),lean:id=>fetchTerm(id,terms[id]).then(z=>z.lean),close:closeExplorer,read:()=>{panel('article');land(true)}})
  branch.show({book:s.book,claim:s.claim,id:s.id,level:s.explore===''?2:+s.explore},lit=>map?.light(on||phone.matches?lit:null,s.explore===''?2:+s.explore))
 }
 // Bring the article to the branch item that was chosen, and say where it landed.
 function land(force){
- if(s.explore==='')return
- const key=[s.explore,s.book,s.claim,s.id].join()
+ const level=s.explore||left
+ force||=!!left;left=''
+ if(level==='')return
+ const key=[level,s.book,s.claim,s.id].join()
  if(key===landed&&!force)return
  landed=key
- const mark=s.explore==='3'&&anchors(s.id)[0]
- const at=mark||$('reader').querySelector(s.explore==='0'?'.question':'h1')
+ const mark=level==='3'&&anchors(s.id)[0]
+ const at=mark||$('reader').querySelector(level==='0'?'.question':'h1')
  if(!at)return
  // Scroll the article only: scrollIntoView would also move the page.
  const r=$('reader')
@@ -93,7 +97,7 @@ async function updateGeometry(serial,all){
    map=pyramid($('graph'),pickNode,ev=>s.explore!==''&&branch.keys(ev))
    $('expand').onclick=()=>s.explore===''?change({explore:'2'}):closeExplorer()
   }
-  map({...b,claims:all,label:story[s.book].question},[...story[s.book].groups,[b.claims.length,'Additional passages']],terms,s.claim,s.id)
+  map({...b,claims:all,label:story[s.book].question},b.passages.length?[...story[s.book].groups,[b.claims.length,'Additional passages']]:story[s.book].groups,terms,s.claim,s.id)
   showBranch()
  }catch{
   if(serial!==sequence)return

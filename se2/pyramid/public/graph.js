@@ -1,6 +1,6 @@
 export function pyramid(canvas,choose,keys=()=>{}){
  const g=canvas.getContext('2d'),tip=document.querySelector('#tip')
- let layerNames,w,h,nodes=[],lines=[],direct=[],yaw=-.46,pitch=.27,z=1,ox=0,oy=0,drag,spin=false,edges=false,hover,frame,lit=null,focus=2,counts,boxes=[],turning
+ let layerNames,w,h,nodes=[],lines=[],direct=[],yaw=-.46,pitch=.27,z=1,ox=0,oy=0,drag,spin=false,edges=false,hover,frame,lit=null,focus=2,counts,boxes=[],turning,flat=false,held=false,last
  const q=id=>document.getElementById(id)
  function size(){let r=devicePixelRatio;w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=w*r;canvas.height=h*r;g.setTransform(r,0,0,r,0,0);draw()}
  function load(book,groups,terms,ci,ti){
@@ -29,8 +29,18 @@ export function pyramid(canvas,choose,keys=()=>{}){
     }
   })
   for(let [i,a] of map)for(let k of Object.keys(terms[i].links.value))if(map.has(+k))direct.push([a,map.get(+k)])
+  // Children stand around their parent. A statement's share of the circle is half its own, half its Lean results'.
+  const [,ideas,claims,leans]=layers,kids=new Map(nodes.map(n=>[n,[]]))
+  for(const [a,b] of lines)kids.get(a).push(b)
+  let turned=0
+  for(const c of claims){
+   const own=kids.get(c),share=2*Math.PI*(leans.length?.5/claims.length+.5*own.length/leans.length:1/claims.length)
+   own.forEach((n,i)=>n.a=turned+share*(i+.5)/own.length)
+   c.a=turned+share/2;turned+=share
+  }
+  ideas.forEach((n,i)=>{const own=kids.get(n);n.a=own.length?(own[0].a+own.at(-1).a)/2:i/ideas.length*2*Math.PI})
   layers.forEach((ls,l)=>ls.forEach((n,j)=>{
-   let a=j/ls.length*2*Math.PI,r=[0,.34,.64,.96][l],bands=l===3?Math.ceil(ls.length/105):1
+   let a=n.a??0,r=[0,.34,.64,.96][l],bands=l===3?Math.ceil(ls.length/105):1
    let b=j%bands
    r*=1-.38*b/bands
    n.x=Math.sin(a)*r;n.z=Math.cos(a)*r;n.y=[-.94,-.39,.19,.80][l]+.13*b/bands
@@ -39,7 +49,11 @@ export function pyramid(canvas,choose,keys=()=>{}){
   draw()
   // Turn the current statement to the front right, where its labels have room.
   const here=nodes.find(n=>n.level===2&&n.active)
-  if(here&&!spin&&(here.claim!==before||!same))turn(Math.atan2(here.x,here.z)-.6,first)
+  if(here&&!spin&&!flat&&!held&&(here.claim!==before||!same))turn(Math.atan2(here.x,here.z)-.6,first)
+  held=false
+  // A node chosen in the text beside a zoomed tree comes into view.
+  const seen=nodes.findLast(n=>n.active)
+  if(z>1&&(seen.u<20||seen.u>w-20||seen.v<50||seen.v>h-50)){ox+=w/2-seen.u;oy+=h/2-seen.v;draw()}
  }
  function turn(to,now){
   cancelAnimationFrame(turning)
@@ -52,12 +66,19 @@ export function pyramid(canvas,choose,keys=()=>{}){
   if(!w||!nodes.length)return
   g.clearRect(0,0,w,h)
   // Fit the base ring and the top between the title and the buttons, whatever the tilt.
-  const raw=(y,b)=>{const p=4/(4-b*Math.cos(pitch)-y*Math.sin(pitch));return [p,(y*Math.cos(pitch)-b*Math.sin(pitch))*p]}
-  const ends=[raw(-.94,0),raw(.8,.96),raw(.8,-.96),raw(.19,.64)],ys=ends.map(x=>x[1])
-  const top=Math.min(...ys),span=Math.max(...ys)-top,wide=2*.96*Math.max(...ends.map(x=>x[0]))
-  const fit=Math.min((w-30)/wide,(h-118)/span),s=fit*z,mid=62+(h-118-span*fit)/2-top*fit
+  // In a tall window the layers stand further apart, up to 1.8 times.
+  let tall=1
+  const raw=(y,b)=>{y*=tall;const p=4/(4-b*Math.cos(pitch)-y*Math.sin(pitch));return [p,(y*Math.cos(pitch)-b*Math.sin(pitch))*p]}
+  const reach=()=>[raw(-.94,0),raw(.8,.96),raw(.8,-.96),raw(.19,.64)],high=ends=>Math.max(...ends.map(x=>x[1]))-Math.min(...ends.map(x=>x[1]))
+  const across=ends=>1.92*Math.max(...ends.map(x=>x[0]))
+  if(lit)while(tall<1.8&&high(reach())/across(reach())<(h-118)/(w-30))tall+=.05
+  const ends=reach(),ys=ends.map(x=>x[1])
+  const top=Math.min(...ys),span=high(ends),wide=across(ends)
+  const fit=flat?Math.min(w-30,h-118)/1.92:Math.min((w-30)/wide,(h-118)/span),s=fit*z,mid=flat?62+(h-118)/2:62+(h-118-span*fit)/2-top*fit
   function project(x,y,d){
    let a=x*Math.cos(yaw)-d*Math.sin(yaw),b=x*Math.sin(yaw)+d*Math.cos(yaw)
+   if(flat)return [w/2+ox+a*s,mid+oy+b*s,-y]
+   y*=tall
    let depth=b*Math.cos(pitch)+y*Math.sin(pitch),p=4/(4-depth)
    return [w/2+ox+a*s*p,mid+oy+(y*Math.cos(pitch)-b*Math.sin(pitch))*s*p,depth]
   }
@@ -94,12 +115,12 @@ export function pyramid(canvas,choose,keys=()=>{}){
   boxes=[]
   const clash=(x,y,a,b)=>boxes.some(o=>x<o.x+o.w+3&&x+a+3>o.x&&y<o.y+o.h+2&&y+b+2>o.y)
   const names=layerNames??['Question','Ideas','Statements','Lean']
-  if(lit&&w>420){
+  if(lit&&w>420&&!flat){
    g.font='600 10px system-ui';g.fillStyle='#9fbcc0'
    ;[[0,-.94],[.34,-.39],[.64,.19],[.96,.8]].forEach(([r,y],i)=>i&&g.fillText(names[i].toUpperCase()+' · '+counts[i].length,10,project(0,y,0)[1]))
   }
   // The branch says its real names. Neighbours are named while they fit.
-  const named=nodes.filter(n=>n.active).concat(nodes.filter(n=>n.lit&&!n.active).sort((a,b)=>b.depth-a.depth).slice(0,14))
+  const named=nodes.filter(n=>n.active).concat(nodes.filter(n=>n.lit&&!n.active).sort((a,b)=>b.depth-a.depth).slice(0,14),lit&&w>420?nodes.filter(n=>n.level===1&&!n.active&&!n.lit):[])
   for(let n of named){
    const mono=n.level===3,text=mono?n.name:n.active?n.label:n.label.split('  ')[0]
    g.font=(n.active?'600 11.5px ':'11px ')+(mono?'ui-monospace,Menlo,monospace':'system-ui')
@@ -108,7 +129,7 @@ export function pyramid(canvas,choose,keys=()=>{}){
    const x=flip?n.u-13-a:n.u+13,y=n.v-b/2
    if(!n.active&&clash(x,y,a,b))continue
    boxes.push({x,y,w:a,h:b,n})
-   g.fillStyle='#102330e0';g.fillRect(x-3,y-1,a+6,b+3);g.fillStyle=n.active?'#ffdcaa':n.lit
+   g.fillStyle='#102330e0';g.fillRect(x-3,y-1,a+6,b+3);g.fillStyle=n.active?'#ffdcaa':n.lit??'#c5dadc'
    rows.forEach((t,i)=>g.fillText(t,x,y+11+i*14))
   }
   for(const n of nodes)delete n.lit
@@ -123,18 +144,35 @@ export function pyramid(canvas,choose,keys=()=>{}){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,yaw,pitch,ox,oy];tip.hidden=true}
  canvas.onpointermove=e=>{
    if(drag){let x=e.offsetX-drag[0],y=e.offsetY-drag[1]
-    if(e.shiftKey){ox=drag[4]+x;oy=drag[5]+y}else{yaw=drag[2]+x*.012;pitch=drag[3]-y*.012}
+    if(e.shiftKey||flat){ox=drag[4]+x;oy=drag[5]+y}else{yaw=drag[2]+x*.012;pitch=drag[3]-y*.012}
    }else{hover=hit(e);tip.hidden=!hover;if(hover){tip.textContent=['Question','Idea','Statement','Lean'][hover.level]+' · '+hover.label}}
    draw()
  }
- canvas.onpointerup=e=>{if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<4){let a=hit(e);if(a)choose(a)}drag=null}
+ // One click shows a node and leaves the tree where it is; a second click on the spot goes to it.
+ canvas.onpointerup=e=>{
+  if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<4){
+   const twice=last&&e.timeStamp-last.t<450&&Math.hypot(e.offsetX-last.x,e.offsetY-last.y)<8,a=twice?last.a:hit(e)
+   last=a&&!twice?{a,t:e.timeStamp,x:e.offsetX,y:e.offsetY}:null
+   if(a){held=true;choose(a,!!twice)}
+  }
+  drag=null
+ }
  canvas.onpointercancel=()=>drag=null
  canvas.onpointerleave=()=>{hover=null;tip.hidden=true;draw()}
- function scale(f){z=Math.max(.4,Math.min(14,z*f));draw()}
- canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002))}
+ // Zoom about a point: the pointer for the wheel, the middle for the buttons.
+ function scale(f,x=w/2,y=h/2){
+  const to=Math.max(.4,Math.min(14,z*f)),k=to/z,cy=flat?62+(h-118)/2:h/2
+  ox=(x-w/2)*(1-k)+ox*k;oy=(y-cy)*(1-k)+oy*k;z=to;draw()
+ }
+ canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.offsetX,e.offsetY)}
  canvas.onkeydown=e=>{if(keys(e)||e.defaultPrevented)return;if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=e.key==='ArrowRight'?.2:e.key==='ArrowLeft'?-.2:0;pitch+=e.key==='ArrowUp'?.2:e.key==='ArrowDown'?-.2:0;draw()}
  q('plus').onclick=()=>scale(1.25);q('minus').onclick=()=>scale(.8)
  q('reset').onclick=()=>{yaw=-.46;pitch=lit&&w>420?.48:.27;ox=oy=0;z=1;draw()}
+ q('flat')?.addEventListener('click',e=>{
+  flat=!flat;ox=oy=0;z=1
+  e.target.classList.toggle('on',flat);e.target.setAttribute('aria-pressed',String(flat))
+  draw()
+ })
  load.light=(next,level)=>{if(!lit!==!next)pitch=next&&canvas.clientWidth>420?.48:.27;lit=next;focus=level;draw()}
  q('edges').onclick=e=>{edges=!edges;e.target.classList.toggle('on',edges);draw()}
  function run(){if(!drag)yaw+=.006;draw();frame=requestAnimationFrame(run)}

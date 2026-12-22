@@ -55,12 +55,12 @@ export function relations(books,terms){
  return {all,homes,lean,statement}
 }
 
-export function explorer(host,{books,terms,go,verdict,axioms,close,read}){
+export function explorer(host,{books,terms,go,verdict,axioms,lean,close,read}){
  const rel=relations(books,terms)
  let state,deep=false,query='',more=new Set()
  host.innerHTML='<p class="says" role="status"></p><div class="seek"><input type="search" aria-label="Search statements and Lean results" placeholder="Search statements and Lean results"><button data-close aria-label="Close the explorer">✕</button></div><div class="walk"></div><button class="read" data-read>Read in the article →</button>'
  const input=host.querySelector('input'),body=host.querySelector('.walk')
- const groupsOf=book=>[...story[book].groups,[books[book].claims.length,'Additional passages','Passages the paper states outside its numbered results.']]
+ const groupsOf=book=>books[book].passages.length?[...story[book].groups,[books[book].claims.length,'Additional passages','Passages the paper states outside its numbered results.']]:story[book].groups
  function family(){
   const {book,claim,id}=state,groups=groupsOf(book),g=groups.findLastIndex(([start])=>claim>=start)
   const end=groups[g+1]?.[0]??rel.all[book].length
@@ -114,7 +114,7 @@ export function explorer(host,{books,terms,go,verdict,axioms,close,read}){
   const reached=new Map()
   for(const k of rel.lean(id,'supports',true).found)for(const [b,j] of rel.homes[k])if(b!==book||j!==claim)reached.set(b+','+j,[b,j])
   const chips=[...reached.values()]
-  return '<p><code>'+e(f.t.name)+'</code></p><dl><dt>Checked by a machine</dt><dd data-axioms>Checking the archived axioms…</dd><dt>Prose matches Lean</dt><dd>'+e(verdict(id)==='Unreviewed'?'Not judged in this browser':verdict(id)+', in this browser')+'</dd></dl>'+depth()+
+  return '<p><code>'+e(f.t.name)+'</code></p><pre data-lean>Loading the Lean statement…</pre><dl><dt>Checked by a machine</dt><dd data-axioms>Checking the archived axioms…</dd><dt>Prose matches Lean</dt><dd>'+e(verdict(id)==='Unreviewed'?'Not judged in this browser':verdict(id)+', in this browser')+'</dd></dl>'+depth()+
    list('rests','Rests on',ids('rests'),'No other result of this archive. Mathlib and unlisted helper lemmas are not recorded.')+
    list('supports','Supports',ids('supports'),'No other result of this archive uses it.')+
    (chips.length?'<section><h4>Statements it reaches <i>'+chips.length+'</i></h4><div class="chips">'+chips.map(([b,j])=>'<button '+target(2,b,j)+' title="'+e(rel.all[b][j].title)+'">'+(b!==book?roman[b]+' · ':'')+e(rel.all[b][j].number)+'</button>').join('')+'</div></section>':'')
@@ -130,19 +130,22 @@ export function explorer(host,{books,terms,go,verdict,axioms,close,read}){
   const {book,claim,level}=state,f=family()
   if(query){
    const m=matches()
-   body.innerHTML='<div class="found" role="status">'+m.statements.length+' statements · '+m.lean.length+' Lean '+(m.lean.length===1?'result':'results')+', in all three papers</div>'+list('kids','Statements',m.statements.map(([b,j])=>statementRow(b,j)),'None.')+list('leans','Lean results',m.lean.map(k=>leanRow(k)),'None.')
+   body.innerHTML='<div class="found" role="status">'+m.statements.length+' statements · '+m.lean.length+' Lean '+(m.lean.length===1?'result':'results')+(books.length>1?', in every paper':'')+'</div>'+list('kids','Statements',m.statements.map(([b,j])=>statementRow(b,j)),'None.')+list('leans','Lean results',m.lean.map(k=>leanRow(k)),'None.')
    return
   }
   const cards=[
-   ['Question','Paper '+roman[book],story[book].question,target(0,book,claim,state.id)],
+   ['Question',books.length>1?'Paper '+roman[book]:'',story[book].question,target(0,book,claim,state.id)],
    ['Idea','',f.groups[f.g][1],target(1,book,f.groups[f.g][0])],
    ['Statement',f.c.kind+' '+f.c.number,f.c.title,target(2,book,claim,state.id)],
-   ['Lean result','',f.t.scope||f.t.title,target(3,book,claim,state.id)]]
+   ...f.t?[['Lean result','',f.t.scope||f.t.title,target(3,book,claim,state.id)]]:[]]
   body.innerHTML='<ol>'+cards.map(([name,more,text,go],i)=>{
    const {list,at}=siblings(i)
    const step=(d,sign,word)=>{const to=list[at+d];return '<button '+(to?'data-go="'+to.join()+'"':'disabled')+' aria-label="'+word+' '+name.toLowerCase()+'">'+sign+'</button>'}
    return '<li class="l'+i+(i===level?' focus':'')+'"><div class="head"><small>'+name+(more?' · '+e(more):'')+'</small><span>'+step(-1,'‹','Previous')+(at+1)+' of '+list.length+step(1,'›','Next')+'</span></div><button class="name" '+go+(i===level?' aria-current="step"':'')+'>'+e(text)+(i===2?tag(f.c):'')+(i===3?'<code>'+e(short(f.t.name))+'</code>':'')+'</button>'+(i===level?'<div class="detail">'+detail(i)+'</div>':'')+'</li>'
   }).join('')+'</ol>'
+  // The statement alone: everything before the proof.
+  const code=body.querySelector('[data-lean]')
+  if(code)lean(state.id).then(text=>{code.textContent=text.split(/\s*:=(?=\s*(?:by\b|$))/m)[0]},()=>{code.textContent='Lean statement unavailable.'})
   const note=body.querySelector('[data-axioms]')
   if(note)axioms(f.t.name).then(names=>{note.textContent=names.includes('sorryAx')?'Compiled, with an admitted step (sorry)':'Compiled, no admitted step'}).catch(()=>{note.textContent='Archived axioms unavailable: status unknown'})
  }
@@ -166,7 +169,7 @@ export function explorer(host,{books,terms,go,verdict,axioms,close,read}){
  const refresh=()=>{draw();painted(lit())}
  function step(dx,dy){
   if(dy){
-   const level=Math.max(0,Math.min(3,state.level+dy))
+   const level=Math.max(0,Math.min(family().t?3:2,state.level+dy))
    return go(level,state.book,state.claim,state.id)
   }
   const {list,at}=siblings(state.level),to=list[at+dx]
@@ -197,7 +200,7 @@ export function explorer(host,{books,terms,go,verdict,axioms,close,read}){
  return {keys,show(next,paint){
   const moved=!state||['book','claim','id','level'].some(k=>state[k]!==next[k])
   const held=host.contains(document.activeElement)&&document.activeElement!==input
-  state=next;painted=paint
+  state=next.level===3&&!terms[next.id]?{...next,level:2}:next;painted=paint
   if(moved)more.clear()
   refresh()
   if(moved){

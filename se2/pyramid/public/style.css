@@ -3467,6 +3467,17 @@
   display: block;
   color: var(--muted);
 }
+.se2_atlas #branch pre {
+  max-height: 190px;
+  overflow: auto;
+  margin: 9px 0;
+  padding: 8px 10px;
+  background: white;
+  border: 1px solid var(--line);
+  font: 11.5px/1.5 ui-monospace, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .se2_atlas #branch dl {
   display: grid;
   grid-template-columns: auto 1fr;

@@ -932,6 +932,7 @@ h1{font:normal clamp(30px,2.7vw,46px)/1.07 var(--serif);letter-spacing:-1px;marg
  #branch code { display: block; font: 11.5px/1.5 ui-monospace, Menlo, monospace; color: var(--muted); overflow-wrap: anywhere; background: none; padding: 0; }
  #branch .detail p { margin: 9px 0; }
  #branch .detail p > small { display: block; color: var(--muted); }
+ #branch pre { max-height: 190px; overflow: auto; margin: 9px 0; padding: 8px 10px; background: white; border: 1px solid var(--line); font: 11.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
  #branch dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 9px 0; font-size: 12.5px; }
  #branch dt { color: var(--muted); }
  #branch dd { margin: 0; }

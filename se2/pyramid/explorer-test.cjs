@@ -87,6 +87,23 @@ async function desktop(browser){
   }
  })
  assert(spot,'4.1 is not in the tree');await page.mouse.click(...spot);await title(page,'Conjugate times in every cell')
+ // One click kept the explorer open; From above works; a double-click closes it on the node.
+ assert(await page.locator('#branch').isVisible())
+ await page.click('#flat');assert.equal(await page.getAttribute('#flat','aria-pressed'),'true')
+ const lean=await page.evaluate(()=>{
+  const c=document.querySelector('#graph'),t=document.querySelector('#tip'),r=c.getBoundingClientRect()
+  for(let y=80;y<r.height-70;y+=4)for(let x=20;x<r.width-20;x+=4){
+   c.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+x,clientY:r.y+y,bubbles:true}))
+   if(!t.hidden&&t.textContent.startsWith('Lean · '))return [r.x+x,r.y+y]
+  }
+ })
+ await page.mouse.click(...lean);await focus(page,3)
+ await page.waitForFunction(()=>/theorem|lemma/.test(document.querySelector('#branch [data-lean]')?.textContent))
+ const chosen=await page.locator('#branch .l3 code').first().textContent()
+ await page.waitForTimeout(500);await page.mouse.dblclick(...lean);await page.locator('#outline').waitFor()
+ assert(!await page.locator('#branch').isVisible())
+ assert.equal(await page.evaluate(()=>fetch('atlas.json').then(r=>r.json()).then(t=>t[+new URLSearchParams(location.hash.slice(1)).get('id')].name.split('.').at(-1))),chosen)
+ await page.click('#expand');await focus(page,2)
  // The corollary shows the conjecture it assumes.
  await page.fill('#branch input','10.24');await page.locator('#branch .row',{hasText:'Conditional on the conjecture'}).click()
  await title(page,'Sheet intersections under the two-maxima conjecture')
