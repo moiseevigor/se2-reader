@@ -1,3 +1,4 @@
+const FACT='#f49ac2'
 export function pyramid(canvas,choose,keys=()=>{}){
  const g=canvas.getContext('2d'),tip=document.querySelector('#tip')
  let layerNames,w,h,nodes=[],lines=[],direct=[],yaw=-.46,pitch=.27,z=1,ox=0,oy=0,drag,spin=false,edges=false,hover,frame,lit=null,focus=2,counts,boxes=[],turning,flat=false,held=false,last
@@ -45,6 +46,16 @@ export function pyramid(canvas,choose,keys=()=>{}){
    r*=1-.38*b/bands
    n.x=Math.sin(a)*r;n.z=Math.cos(a)*r;n.y=[-.94,-.39,.19,.80][l]+.13*b/bands
   }))
+  // What the paper takes from outside stands on the ground under the base, each fact below the statements that use it. Drawn only when asked for.
+  layers.push([])
+  for(const f of load.facts??[]){
+   const to=[...new Set(f.at.map(at).filter(Boolean))];if(!to.length)continue
+   const n=add(4,null,null,null,f.label,f.id===load.fact);n.fact=f.id;n.hollow=f.kind==='source';n.to=to
+   n.a=Math.atan2(to.reduce((a,x)=>a+Math.sin(x.a),0),to.reduce((a,x)=>a+Math.cos(x.a),0))
+  }
+  const ground=layers[4].sort((a,b)=>a.a-b.a),off=ground.reduce((a,n,i)=>a+n.a-i/ground.length*2*Math.PI,0)/(ground.length||1)
+  ground.forEach((n,i)=>{const a=off+i/ground.length*2*Math.PI;n.x=Math.sin(a)*1.2;n.z=Math.cos(a)*1.2;n.y=1.16})
+  if(ground.some(n=>n.active))for(const n of nodes)if(n.level<4)n.active=false
   q('edges').title=direct.length+' compiled value references between displayed proof records'
   draw()
   // Turn the current statement to the front right, where its labels have room.
@@ -69,12 +80,13 @@ export function pyramid(canvas,choose,keys=()=>{}){
   // In a tall window the layers stand further apart, up to 1.8 times.
   let tall=1
   const raw=(y,b)=>{y*=tall;const p=4/(4-b*Math.cos(pitch)-y*Math.sin(pitch));return [p,(y*Math.cos(pitch)-b*Math.sin(pitch))*p]}
-  const reach=()=>[raw(-.94,0),raw(.8,.96),raw(.8,-.96),raw(.19,.64)],high=ends=>Math.max(...ends.map(x=>x[1]))-Math.min(...ends.map(x=>x[1]))
-  const across=ends=>1.92*Math.max(...ends.map(x=>x[0]))
+  const wideR=counts[4].length?1.2:.96
+  const reach=()=>[raw(-.94,0),raw(.8,.96),raw(.8,-.96),raw(.19,.64),...counts[4].length?[raw(1.16,1.2),raw(1.16,-1.2)]:[]],high=ends=>Math.max(...ends.map(x=>x[1]))-Math.min(...ends.map(x=>x[1]))
+  const across=ends=>2*wideR*Math.max(...ends.map(x=>x[0]))
   if(lit)while(tall<1.8&&high(reach())/across(reach())<(h-118)/(w-30))tall+=.05
   const ends=reach(),ys=ends.map(x=>x[1])
   const top=Math.min(...ys),span=high(ends),wide=across(ends)
-  const fit=flat?Math.min(w-30,h-118)/1.92:Math.min((w-30)/wide,(h-118)/span),s=fit*z,mid=flat?62+(h-118)/2:62+(h-118-span*fit)/2-top*fit
+  const fit=flat?Math.min(w-30,h-118)/(2*wideR):Math.min((w-30)/wide,(h-118)/span),s=fit*z,mid=flat?62+(h-118)/2:62+(h-118-span*fit)/2-top*fit
   function project(x,y,d){
    let a=x*Math.cos(yaw)-d*Math.sin(yaw),b=x*Math.sin(yaw)+d*Math.cos(yaw)
    if(flat)return [w/2+ox+a*s,mid+oy+b*s,-y]
@@ -83,7 +95,7 @@ export function pyramid(canvas,choose,keys=()=>{}){
    return [w/2+ox+a*s*p,mid+oy+(y*Math.cos(pitch)-b*Math.sin(pitch))*s*p,depth]
   }
   for(let n of nodes)[n.u,n.v,n.depth]=project(n.x,n.y,n.z)
-  for(let [r,y] of [[.34,-.39],[.64,.19],[.96,.8]]){
+  for(let [r,y] of [[.34,-.39],[.64,.19],[.96,.8],...counts[4].length?[[1.2,1.16]]:[]]){
    g.beginPath()
    for(let j=0;j<=96;j++){let a=j*Math.PI/48;let [x,v]=project(Math.cos(a)*r,y,Math.sin(a)*r);g.lineTo(x,v)}
    g.strokeStyle='#6f9fa64a';g.lineWidth=.8;g.stroke()
@@ -100,12 +112,27 @@ export function pyramid(canvas,choose,keys=()=>{}){
     for(const [a,b] of pairs)b.lit??=colour
    }
   }
+  // Outside facts: faint until one end is pointed at or chosen.
+  for(const hot of [false,true]){
+   g.beginPath()
+   for(const f of counts[4])for(const n of f.to){
+    const on=f===hover||n===hover||f.active||n.active||n.parent?.level===2&&n.parent.active
+    if(on===hot){link(f,n);if(on){f.lit=FACT;n.lit??=FACT}}
+   }
+   g.strokeStyle=FACT;g.globalAlpha=hot?.9:.16;g.lineWidth=hot?1.4:.7;g.stroke();g.globalAlpha=1
+  }
   if(edges){g.beginPath();for(let [a,b] of direct)link(a,b);g.strokeStyle='#ac9bff32';g.stroke()}
   for(let [a,b] of (edges?direct:lines))if((edges?(a.active||b.active):b.active)||a===hover||b===hover){
     g.beginPath();link(a,b);g.lineWidth=1.6;g.strokeStyle=edges?'#c4b8ff':'#ffc779';g.stroke()
   }
   for(let n of [...nodes].sort((a,b)=>a.active-b.active||a.depth-b.depth)){
     let hot=n.active||n===hover
+    if(n.level===4){      // a square: hollow = said by its source, filled = a library theorem whose use Lean checked
+      const r=(hot?5:n.lit?4.4:3.6)*Math.min(1.7,Math.sqrt(z))
+      g.globalAlpha=hot||n.lit?1:.85;g.strokeStyle=g.fillStyle=hot?'#ffcd82':FACT;g.lineWidth=1.6
+      if(n.hollow){g.fillStyle='#102330';g.fillRect(n.u-r,n.v-r,2*r,2*r);g.strokeRect(n.u-r,n.v-r,2*r,2*r)}else g.fillRect(n.u-r,n.v-r,2*r,2*r)
+      continue
+    }
     let r=hot?5:n.lit?3.6:[5,4,3,1.9][n.level]*Math.min(1.7,Math.sqrt(z))
     g.fillStyle=hot?'#ffcd82':n.lit?n.lit:['#fff','#e1efed','#80dfcd','#85adc2'][n.level]
     g.globalAlpha=hot||n.lit?1:(.76+n.depth*.19)*(lit&&focus>1?.6:1);g.beginPath();g.arc(n.u,n.v,r,0,7);g.fill()
@@ -114,15 +141,15 @@ export function pyramid(canvas,choose,keys=()=>{}){
   g.globalAlpha=1
   boxes=[]
   const clash=(x,y,a,b)=>boxes.some(o=>x<o.x+o.w+3&&x+a+3>o.x&&y<o.y+o.h+2&&y+b+2>o.y)
-  const names=layerNames??['Question','Ideas','Statements','Lean']
+  const names=[...layerNames??['Question','Ideas','Statements','Lean'],'Outside']
   if(lit&&w>420&&!flat){
    g.font='600 10px system-ui';g.fillStyle='#9fbcc0'
-   ;[[0,-.94],[.34,-.39],[.64,.19],[.96,.8]].forEach(([r,y],i)=>i&&g.fillText(names[i].toUpperCase()+' · '+counts[i].length,10,project(0,y,0)[1]))
+   ;[[0,-.94],[.34,-.39],[.64,.19],[.96,.8],[1.2,1.16]].forEach(([r,y],i)=>i&&counts[i].length&&g.fillText(names[i].toUpperCase()+' · '+counts[i].length,10,project(0,y,0)[1]))
   }
   // The branch says its real names. Neighbours are named while they fit.
   const named=nodes.filter(n=>n.active).concat(nodes.filter(n=>n.lit&&!n.active).sort((a,b)=>b.depth-a.depth).slice(0,14),lit&&w>420?nodes.filter(n=>n.level===1&&!n.active&&!n.lit):[])
   for(let n of named){
-   const mono=n.level===3,text=mono?n.name:n.active?n.label:n.label.split('  ')[0]
+   const mono=n.level===3,text=mono?n.name:n.active||n.level===4?n.label:n.label.split('  ')[0]
    g.font=(n.active?'600 11.5px ':'11px ')+(mono?'ui-monospace,Menlo,monospace':'system-ui')
    const right=w-n.u-20,left=n.u-20,flip=right<110&&left>right,room=Math.min(flip?left:right,n.active?230:130)
    const rows=wrap(text,room,n.active&&!mono?2:1),a=Math.max(...rows.map(t=>g.measureText(t).width)),b=rows.length*14
@@ -145,7 +172,7 @@ export function pyramid(canvas,choose,keys=()=>{}){
  canvas.onpointermove=e=>{
    if(drag){let x=e.offsetX-drag[0],y=e.offsetY-drag[1]
     if(e.shiftKey||flat){ox=drag[4]+x;oy=drag[5]+y}else{yaw=drag[2]+x*.012;pitch=drag[3]-y*.012}
-   }else{hover=hit(e);tip.hidden=!hover;if(hover){tip.textContent=['Question','Idea','Statement','Lean'][hover.level]+' · '+hover.label}}
+   }else{hover=hit(e);tip.hidden=!hover;if(hover){tip.textContent=['Question','Idea','Statement','Lean','Outside fact'][hover.level]+' · '+hover.label+(hover.to?' · used in '+hover.to.length+(hover.to.length===1?' place':' places')+(hover.hollow?' · said by its source, not checked here':' · its use checked by Lean'):'')}}
    draw()
  }
  // One click shows a node and leaves the tree where it is; a second click on the spot goes to it.
