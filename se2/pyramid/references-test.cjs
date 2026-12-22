@@ -67,6 +67,8 @@ async function phone(browser){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375)
  if(process.env.SHOT)await page.screenshot({path:process.env.SHOT+'/phone.png'})
  for(const id of ['refs','flat','edges']){const b=await page.locator('#'+id).boundingBox();assert(b.x>=0&&b.x+b.width<=375,id+' is cut off')}
+ const low=await page.evaluate(()=>{const c=document.querySelector('#graph'),r=devicePixelRatio,top=document.querySelector('.control').offsetTop,d=c.getContext('2d').getImageData(0,top*r,c.width,c.height-top*r).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>100&&d[i]>200&&d[i+1]<190)n++;return n})
+ assert.equal(low,0,'the buttons cover the outside facts')
  assert.deepEqual(problems,[]);await close();console.log('phone: the card, no sideways scroll')
 }
 async function broken(browser){      // a wrong address must not break the page
