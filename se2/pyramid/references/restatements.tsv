@@ -1,0 +1,35 @@
+work	place	says	read	note
+Sachkov2010Conjugate	Theorem 2.1	A geodesic started from an oscillating covector (class C₁) has no conjugate point at any positive time.	published text, p. 1023	
+Sachkov2010Conjugate	Theorem 2.2	For a rotating covector (class C₂) the first conjugate time is at least 2k·p₁¹(k), the known cut time.	published text, p. 1025	
+Sachkov2010Conjugate	Theorem 2.4	Geodesics started from covectors in classes C₃, C₄ and C₅ have no conjugate point at any positive time.	published text, p. 1027	
+Sachkov2010Conjugate	Theorem 3.3	For every initial covector λ the cut time equals the explicit function t(λ).	published text, p. 1033	
+Sachkov2010Conjugate	Lemma 2.6	The coefficient β₁(p,k) of the reduced Jacobian is negative for every 0 < k < 1 and 0 < p ≤ 2K.	published text, p. 1024	
+Sachkov2010Conjugate	(2.10)–(2.14)	Explicit formula for the Jacobian of the exponential map on class C₂, reduced to a combination α sn²τ + β cn²τ with α and β written in elliptic functions of p.	published text, p. 1022–1023	
+Sachkov2011CutLocus	(2.1)	On class C₁ (oscillating) the cut time is 2K(k).	published text, p. 296	
+Sachkov2011CutLocus	(2.2)	On class C₂ (rotating) the cut time is 2k·p₁¹(k), where p₁¹ is the first positive root of cn p (E(p) − p) − dn p sn p.	published text, p. 296	
+Sachkov2011CutLocus	(2.4)	On class C₄ the cut time is π.	published text, p. 296	
+Sachkov2011CutLocus	(2.1)–(2.3)	Cut times: 2K(k) on class C₁, 2k·p₁¹(k) on class C₂, infinite on class C₃.	published text, p. 296	
+Sachkov2011CutLocus	(2.13)	Closed form of the boundary curve R₁² as a function of the heading θ, through artanh(sin(θ/2)) and sin(θ/2).	published text, p. 299	
+Sachkov2011CutLocus	(2.18)–(2.20)	Parametric equations of the curve that gives the function R₁¹ of the heading θ.	published text, p. 303	
+Sachkov2011CutLocus	(2.20)	Definition of the function R₁¹ of the heading θ through its parametrised curve.	published text, p. 303	
+Sachkov2011CutLocus	Theorem 3.1	Splits the domain and the image of the exponential map into matching pieces: it is two-to-one onto the Maxwell piece and one-to-one onto the others.	published text, p. 313–314	
+Sachkov2011CutLocus	Theorem 3.2	Off the Maxwell set each endpoint is reached by exactly one optimal trajectory; on it, by exactly two.	published text, p. 314–315	
+Sachkov2011CutLocus	Theorem 3.3	A trajectory with a finite cut time is optimal up to and including that time.	published text, p. 314–315	
+Sachkov2011CutLocus	Theorem 3.4	Identifies the first Maxwell set, the cut locus and the common part of the cut locus and the caustic with explicitly listed pieces.	published text, p. 315	
+Sachkov2008Elastic	Proposition 11.5	The equation 2E(k) − K(k) = 0 has exactly one root k₀ in (0,1); the difference is positive before it and negative after it.	published text, p. 218–219	
+SajiUmeharaYamada2008	Theorem A.1	At a corank-one singular point of a map between spaces of equal dimension, an A_k-type singularity is recognised by the successive derivatives of the Jacobian along the kernel direction: the first k−1 vanish, the k-th does not, and a rank condition holds.	arXiv version 4, p. 14	
+DLMF	§19.2	Definitions of the elliptic integrals of the first, second and third kind, F, E and Π, and of the complete integrals K and E.	DLMF page, version 1.2.9 of 2026-12-15	
+DLMF	§19.4	Derivatives in the modulus, among them dK/dk = (E − k′²K)/(k k′²) and dE/dk = (E − K)/k.	DLMF page, version 1.2.9 of 2026-12-15	
+DLMF	§19.5	Convergent power series of K(k) and E(k) in k².	DLMF page, version 1.2.9 of 2026-12-15	
+DLMF	§19.12	Convergent expansions of K(k) and E(k) near k = 1, with logarithmic terms; K grows like ln(4/k′).	DLMF page, version 1.2.9 of 2026-12-15	
+DLMF	§22.8	Addition formulas for the Jacobian elliptic functions sn, cn and dn.	DLMF page, version 1.2.9 of 2026-12-15	
+Milnor1965	§4	For smooth maps from a compact manifold without boundary to a connected manifold of the same dimension, the parity of the number of preimages of a regular value depends neither on the value nor on the map within its smooth homotopy class.	original edition, pp. 20–25	
+VanDenDriesMiller1996Geometric	4.4	For a definable family of sets, the number of connected components of its members has one common bound.	authors’ revision of 2001, p. 13	
+Handelman1988		A polynomial strictly positive on a compact convex polyhedron is a combination, with positive coefficients, of products of the linear forms that define the polyhedron.	published text, p. 35	
+Bernstein1915		A polynomial with no zero on an interval can be written there as a sum of Bernstein-form terms that all have one sign.	published text, pp. 227–228	
+ItohKiyohara2021		For a general point of an ellipsoid, describes the conjugate locus and its singular points: cuspidal edges and D₄⁺ points.	arXiv version 1, abstract only	The published article has not been read.
+MoiseevSachkov2010Maxwell				Cited without a place, so there is no one statement to restate.
+MoiseevSachkov2010Maxwell	Lemma 5.3			Our copy is the arXiv preprint, whose numbering differs from the published version the article cites; the exact place has not been read.
+MoiseevSachkov2010Maxwell	(5.17)			Our copy is the arXiv preprint, whose numbering differs from the published version the article cites; the exact place has not been read.
+MoiseevSachkov2010Maxwell	§3.3			Our copy is the arXiv preprint, whose numbering differs from the published version the article cites; the exact place has not been read.
+MoiseevSachkov2010Maxwell	§§1–2			Our copy is the arXiv preprint, whose numbering differs from the published version the article cites; the exact place has not been read.

@@ -4,6 +4,7 @@
  "key": "se2",
  "lean": "4.33.1",
  "guides": true,
+ "references": true,
  "preferred": [
   "least_stationary_time",
   "first_sheet_Q_pos",

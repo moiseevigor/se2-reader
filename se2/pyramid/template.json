@@ -13,6 +13,7 @@
   "cusp-window.js",
   "editions.js",
   "explorer.js",
+  "facts.js",
   "finder.js",
   "fonts/KaTeX_AMS-Regular.ttf",
   "fonts/KaTeX_AMS-Regular.woff",

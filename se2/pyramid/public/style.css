@@ -3548,6 +3548,112 @@
   margin-left: 6px;
   white-space: nowrap;
 }
+.se2_atlas #branch .sq {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #b0347c;
+  background: white;
+  vertical-align: -1px;
+}
+.se2_atlas #branch .sq.lib {
+  background: #b0347c;
+}
+.se2_atlas #branch .facts .row {
+  grid-template-columns: 18px 1fr;
+}
+.se2_atlas #branch .fact h3 {
+  margin: 4px 0 6px;
+  font-size: 18px;
+  line-height: 1.3;
+  outline: none;
+}
+.se2_atlas #branch .fact .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: #8d2562;
+  font-size: 12px;
+}
+.se2_atlas #branch .fact .work {
+  color: var(--muted);
+  font-size: 13px;
+}
+.se2_atlas #branch .fact .says-it {
+  font: 16px/1.5 var(--serif);
+  margin: 4px 0;
+}
+.se2_atlas #branch .fact .back {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font-size: 12.5px;
+  color: var(--green);
+}
+.se2_atlas #branch .fact .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.se2_atlas #branch .fact .acts > * {
+  font: 13px/1.3 system-ui;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  color: var(--green);
+  text-decoration: none;
+}
+.se2_atlas #branch .fact .use {
+  border-top: 1px solid var(--line);
+  padding: 6px 0 10px;
+}
+.se2_atlas #branch .fact blockquote {
+  margin: 4px 0;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid #b0347c;
+  font: 14px/1.5 var(--serif);
+  overflow-x: auto;
+}
+.se2_atlas #refKey {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 52px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+  color: #c5dadc;
+  font-size: 11px;
+  pointer-events: none;
+}
+.se2_atlas #atlasReader main:not(.exploring) .control {
+  left: 6px;
+  right: 6px;
+  gap: 3px;
+}
+.se2_atlas #atlasReader main:not(.exploring) .control button {
+  padding-inline: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+}
+.se2_atlas #atlasReader main:not(.exploring) #refKey, .se2_atlas #refKey[hidden] {
+  display: none;
+}
+.se2_atlas #refKey i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border: 1.6px solid #f49ac2;
+}
+.se2_atlas #refKey i.lib {
+  background: #f49ac2;
+}
 .se2_atlas #branch .depth {
   display: flex;
   gap: 0;

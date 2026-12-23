@@ -9,7 +9,8 @@ import {reviewIndex} from './position-reviews.js'
 import {readingPath,rememberCitation,restoreCitation,strategy,useInCaller} from './reading-path.js'
 import {digest,clauses,clauseText,cutStep,matchesEdition} from './clauses.js'
 import {annotateClaim,level,labels} from './coverage.js'
-import {explorer} from './explorer.js'
+import {explorer,relations} from './explorer.js'
+import {factsOf} from './facts.js'
 import {finder,kernelStep,explanationList} from './finder.js'
 import {escape as e,fetchTerm,signature} from './term.js'
 // A project may bring guides written for its own manuscripts. They load beside its data, so nothing waits in line.
@@ -30,18 +31,21 @@ const preferred=config.preferred||[]
 // Manuscripts are numbered only when there are several.
 const part=i=>story.length>1?(['I','II','III'][i]??i+1)+' · ':''
 let s,b,c,t,chapter,sequence=0,packet,readKey
-let map,request,branch,landed,left=''
+let map,request,branch,landed,left='',facts
+const graphLink=()=>window.bistro?.send
+const openFact=id=>graphLink()('open',{kind:'node',id:'F:'+id})
 const phone=matchMedia('(max-width:960px)')
 function explore(level,book,claim,id,open=true){
  const x=books[book].claims.concat(books[book].passages)[claim]
  change({book,claim,id:id??x.ids.find(k=>terms[k].name.endsWith('.'+preferred[book]))??x.ids[0],explore:open?String(level):'',format:'read',view:'read',route:'',focus:'claim'})
 }
 // Closing keeps the choice: the article opens on it and the evidence beside it.
-function closeExplorer(){left=s.explore;change({explore:''})}
+function closeExplorer(){left=s.explore;change({explore:'',refs:'',fact:''})}
 // A click in the tree chooses, in the small view and the large one alike. Answers whether the choice changed.
 function pickNode(a){
  const open=s.explore!==''||phone.matches,was=location.hash
- if(a.level===0){if(open)explore(0,s.book,s.claim,s.id)}
+ if(a.fact)change({fact:a.fact,explore:s.explore||'2'})
+ else if(a.level===0){if(open)explore(0,s.book,s.claim,s.id)}
  else explore(a.level,s.book,a.claim,a.term,open)
  if(location.hash===was)return false
  if(!open)left=String(a.level)
@@ -53,8 +57,8 @@ function showBranch(){
  main.classList.toggle('exploring',on&&!phone.matches)
  $('expand').setAttribute('aria-pressed',String(on))
  $('expand').textContent=on?'Close':'Open larger'
- branch??=explorer($('branch'),{books,terms,story,go:explore,verdict,axioms:name=>axiomsOf(name,indexDigest),lean:id=>fetchTerm(id,terms[id]).then(z=>z.lean),close:closeExplorer,read:()=>{panel('article');land(true)}})
- branch.show({book:s.book,claim:s.claim,id:s.id,level:s.explore===''?2:+s.explore},lit=>map?.light(on||phone.matches?lit:null,s.explore===''?2:+s.explore))
+ branch??=explorer($('branch'),{books,terms,story,go:explore,verdict,axioms:name=>axiomsOf(name,indexDigest),lean:id=>fetchTerm(id,terms[id]).then(z=>z.lean),close:closeExplorer,pick:id=>change({fact:id,explore:s.explore||'2'}),graph:config.factsInGraph&&graphLink()&&openFact,read:()=>{panel('article');land(true)}})
+ branch.show({book:s.book,claim:s.claim,id:s.id,level:s.explore===''?2:+s.explore,facts:s.refs?facts:null,fact:s.fact},lit=>map?.light(on||phone.matches?lit:null,s.explore===''?2:+s.explore))
 }
 // Bring the article to the branch item that was chosen, and say where it landed.
 function land(force){
@@ -85,8 +89,14 @@ async function updateGeometry(serial,all){
    const {pyramid}=await import('./graph.js')
    if(serial!==sequence)return
    map=pyramid($('graph'),pickNode,ev=>s.explore!==''&&branch.keys(ev))
+   $('refs').hidden=!config.references
+   $('refs').onclick=()=>change({refs:s.refs?'':'1',fact:'',explore:s.explore||'2'})
    $('expand').onclick=()=>s.explore===''?change({explore:'2'}):closeExplorer()
   }
+  if(s.refs)facts??=await factsOf(books,terms,relations(books,terms))
+  if(serial!==sequence)return
+  map.facts=s.refs?facts.draw(s.book):null;map.fact=s.fact
+  $('refs').classList.toggle('on',!!s.refs);$('refs').setAttribute('aria-pressed',String(!!s.refs));$('refKey').hidden=!s.refs
   map({...b,claims:all,label:story[s.book].question},b.passages.length?[...story[s.book].groups,[b.claims.length,'Additional passages']]:story[s.book].groups,terms,s.claim,s.id)
   showBranch()
  }catch{
@@ -102,6 +112,8 @@ function panel(name){
 }
 function change(update,path=('claim' in update)?[]:readingPath()){
  const u={...s,...update}
+ if('claim'in update&&!('fact'in update))u.fact=''
+ for(const k of ['refs','fact'])if(!u[k])delete u[k]      // the address stays as it was while references are off
  if('claim'in update||update.locate==='yes'||update.focus){delete u.phrase;delete u.clause}
  const hash='#'+new URLSearchParams(u)
  if(path.length){
@@ -695,7 +707,7 @@ async function render(requestedReview){
  packet=null
  $('inspect').hidden=true
  const args=Object.fromEntries(new URLSearchParams(location.hash.slice(1)))
- s={book:+args.book||0,claim:args.claim==null?(story[+args.book||0]?.start??3):+args.claim,id:+args.id,mode:args.mode||'geometry',format:args.format||'read',view:args.view||'read',route:args.route||'',focus:args.focus||'claim',explore:/^[0-3]$/.test(args.explore)?args.explore:''}
+ s={book:+args.book||0,claim:args.claim==null?(story[+args.book||0]?.start??3):+args.claim,id:+args.id,mode:args.mode||'geometry',format:args.format||'read',view:args.view||'read',route:args.route||'',focus:args.focus||'claim',explore:/^[0-3]$/.test(args.explore)?args.explore:'',refs:config.references&&args.refs==='1'&&(/^[0-3]$/.test(args.explore)||phone.matches)?'1':'',fact:args.refs==='1'&&/^[\w.-]{1,80}$/.test(args.fact)?args.fact:''}
  b=books[s.book]||books[0];s.book=books.indexOf(b)
  let all=b.claims.concat(b.passages)
  if(!all[s.claim])s.claim=story[s.book].start
