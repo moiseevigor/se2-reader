@@ -28,8 +28,9 @@ Then open <http://127.0.0.1:8766/>. Use this server and not `python3 -m http.ser
 
 **Explore** shows the tree, the current branch in words, and the article, which moves at every click. On a phone it is under **Geometry**.
 
-- **One click** on a node shows it and leaves the tree open. **A double-click** closes the view and goes to the node. Closing keeps the choice in the article and the evidence.
-- **From above** shows the tree as rings: ideas inside, Lean results outside. Drag then moves it.
+- **One click** on a node shows it and leaves the tree open. **Close** keeps the choice in the article and the evidence.
+- The tree opens **from above**, as rings: ideas inside, Lean results outside. Drag moves it. Press **From above** to tilt it into a pyramid, which a drag then turns.
+- **The right side** says what the chosen Lean result proves, whether anyone has judged that it says the same as the text, and which other results the statement has. The rest is under **Technical details**.
 - **Rests on / Supports** name the kind of each link: *cited in the paper*, *through Lean*, or *assumed, not proved*.
 - **Named in its wording** lists results that a statement only mentions. They are not followed, because some only point ahead.
 - **Keys:** arrows move along the branch and its siblings, Shift with an arrow turns the tree, Esc closes the view.

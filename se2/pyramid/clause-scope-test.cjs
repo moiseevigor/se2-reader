@@ -24,9 +24,9 @@ async function check(browser,width){
   const top=await page.locator('#reader').evaluate(r=>r.scrollTop)
   await mark.click()
   await page.waitForSelector('[data-scope-key="'+key+'"] [data-statement]')
-  if(await page.inputValue('#witness')!==String(id)){
-   await page.selectOption('#witness',String(id))
-   await page.waitForSelector('.verdict [data-locate="'+id+'"]')
+  if(await page.getAttribute('#witness','data-id')!==String(id)){
+   await page.evaluate(id=>document.querySelector('#witness [data-witness="'+id+'"]').click(),String(id))
+   await page.waitForSelector('.where [data-locate="'+id+'"]')
    await page.waitForSelector('[data-scope-key="'+key+'"][data-scope-id="'+id+'"] [data-statement]')
   }
   const route=await jump.getAttribute('data-statement')
@@ -48,7 +48,7 @@ async function check(browser,width){
   await back.click()
   await page.waitForSelector('[data-scope-key="'+key+'"][data-scope-id="'+id+'"] [data-statement]')
   assert(await jump.evaluate(b=>b===document.activeElement&&b.getBoundingClientRect().bottom<=innerHeight+1))
-  assert.equal(await page.inputValue('#witness'),String(id))
+  assert.equal(await page.getAttribute('#witness','data-id'),String(id))
   if(width>960&&key!=='root')assert.equal(await page.locator('#reader').evaluate(r=>r.scrollTop),top)
   await page.click('#passagePreview')
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.clause),key)

@@ -45,12 +45,18 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.textContent('#book option'),'An example & more')
  await page.waitForSelector('#proof .tabs')
  assert.match(await page.textContent('#referenceStatus'),/matched/)
- assert.match(await page.textContent('#proof .axioms summary'),/listed/)
+ assert.match(await page.textContent('.technical .axioms summary'),/listed/)
  for(const view of ['lean','tree']){
   await go('book=0&claim=0&id='+book.claims[0].ids[0]+'&mode=lean&view='+view,'0-0')
   await page.waitForFunction(v=>document.querySelector('#proof .tabs .active')?.dataset.view===v,view)
  }
  await page.waitForSelector('#finder button')
+ // Beside the article, the right side repeats neither the statement's title nor its idea, and names the chosen result once. The map opens from above.
+ await go('book=0&claim=0&mode=geometry','0-0');await page.waitForSelector('#proof[data-ready]')
+ const said=await page.innerText('#evidence'),head=await page.innerText('#proof h3')
+ assert(!said.includes(book.claims[0].title)||head.includes(book.claims[0].title));assert(!said.includes(await page.innerText('#reader .guide')))
+ assert.equal(said.split(head).length,2)
+ assert.equal(await page.getAttribute('#flat','aria-pressed'),'true')
  await go('book=0&claim='+BARE+'&mode=lean','0-'+BARE)
  assert.match(await page.textContent('#content'),/No Lean theorem is linked/)
  assert.match(await page.textContent('#reader .legend'),/No Lean theorem linked/)

@@ -56,7 +56,7 @@ async function check(browser,width){
     await save('Fixture second','Supports this step')
     assert.match(await review.innerText(),/Verdicts differ/)
    }
-   assert.match(await page.textContent('#step .verdict'),/Unreviewed/)
+   assert.match(await page.textContent('.verdict'),/Nobody has judged/)
    assert.equal(await page.locator('#content').evaluate(el=>el.scrollWidth-el.clientWidth),0)
 
   }

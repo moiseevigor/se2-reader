@@ -1,7 +1,7 @@
 const FACT='#f49ac2'
 export function pyramid(canvas,choose,keys=()=>{}){
  const g=canvas.getContext('2d'),tip=document.querySelector('#tip')
- let layerNames,w,h,nodes=[],lines=[],direct=[],yaw=-.46,pitch=.27,z=1,ox=0,oy=0,drag,spin=false,edges=false,hover,frame,lit=null,focus=2,counts,boxes=[],turning,flat=false,held=false
+ let layerNames,w,h,nodes=[],lines=[],direct=[],yaw=-.46,pitch=.27,z=1,ox=0,oy=0,drag,spin=false,edges=false,hover,frame,lit=null,focus=2,counts,boxes=[],turning,flat=true,held=false
  const q=id=>document.getElementById(id)
  function size(){let r=devicePixelRatio;w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=w*r;canvas.height=h*r;g.setTransform(r,0,0,r,0,0);draw()}
  function load(book,groups,terms,ci,ti){
@@ -147,17 +147,33 @@ export function pyramid(canvas,choose,keys=()=>{}){
    ;[[0,-.94],[.34,-.39],[.64,.19],[.96,.8],[1.2,1.16]].forEach(([r,y],i)=>i&&counts[i].length&&g.fillText(names[i].toUpperCase()+' · '+counts[i].length,10,project(0,y,0)[1]))
   }
   // The branch says its real names. Neighbours are named while they fit.
-  const named=nodes.filter(n=>n.active).concat(nodes.filter(n=>n.lit&&!n.active).sort((a,b)=>b.depth-a.depth).slice(0,14),lit&&w>420?nodes.filter(n=>n.level===1&&!n.active&&!n.lit):[])
+  // From above the branch can fold over itself: the statement is named first, the others where there is room; the small map names only the statement.
+  const branch=nodes.filter(n=>n.active),first=[2,3,4,1,0],own=flat?branch.sort((a,b)=>first.indexOf(a.level)-first.indexOf(b.level)).slice(0,lit?9:1):branch
+  const covers=(x,y,a,b,n)=>branch.some(o=>o!==n&&o.u>x-9&&o.u<x+a+9&&o.v>y-9&&o.v<y+b+9)
+  const named=own.concat(nodes.filter(n=>n.lit&&!n.active).sort((a,b)=>b.depth-a.depth).slice(0,14),lit&&w>420?nodes.filter(n=>n.level===1&&!n.active&&!n.lit):[])
   for(let n of named){
    const mono=n.level===3,text=mono?n.name:n.active||n.level===4?n.label:n.label.split('  ')[0]
    g.font=(n.active?'600 11.5px ':'11px ')+(mono?'ui-monospace,Menlo,monospace':'system-ui')
    const right=w-n.u-20,left=n.u-20,flip=right<110&&left>right,room=Math.min(flip?left:right,n.active?230:130)
    const rows=wrap(text,room,n.active&&!mono?2:1),a=Math.max(...rows.map(t=>g.measureText(t).width)),b=rows.length*14
-   const x=flip?n.u-13-a:n.u+13,y=n.v-b/2
-   if(!n.active&&clash(x,y,a,b))continue
+   let x=flip?n.u-13-a:n.u+13,y=n.v-b/2
+   if(flat&&n.active){
+    const mid=Math.max(8,Math.min(w-a-8,n.u-a/2)),spot=[[x,y],[flip?n.u+13:n.u-13-a,y],[mid,n.v+12],[mid,n.v-12-b]].find(([x,y])=>x>4&&x+a<w-4&&!clash(x,y,a,b)&&!covers(x,y,a,b,n))
+    if(spot)[x,y]=spot
+    else if(boxes.length)continue
+   }else if(!n.active&&clash(x,y,a,b))continue
    boxes.push({x,y,w:a,h:b,n})
    g.fillStyle='#102330e0';g.fillRect(x-3,y-1,a+6,b+3);g.fillStyle=n.active?'#ffdcaa':n.lit??'#c5dadc'
    rows.forEach((t,i)=>g.fillText(t,x,y+11+i*14))
+  }
+  // From above, each ring says what it holds, where no name of the branch stands.
+  if(lit&&w>420&&flat){
+   g.font='600 10px system-ui';g.fillStyle='#9fbcc0'
+   ;[.34,.64,.96,1.2].forEach((r,i)=>{
+    if(!counts[i+1].length)return
+    const text=names[i+1].toUpperCase()+' · '+counts[i+1].length,a=g.measureText(text).width,x=w/2+ox-a/2,y=mid+oy+r*s+6
+    if(!clash(x,y,a,12))g.fillText(text,x,y+10)
+   })
   }
   for(const n of nodes)delete n.lit
  }
@@ -194,7 +210,7 @@ export function pyramid(canvas,choose,keys=()=>{}){
  canvas.onwheel=e=>{if(!lit&&!e.ctrlKey)return;e.preventDefault();scale(Math.exp(-e.deltaY*.002),e.offsetX,e.offsetY)}
  canvas.onkeydown=e=>{if(keys(e)||e.defaultPrevented)return;if(!e.key.startsWith('Arrow'))return;e.preventDefault();yaw+=e.key==='ArrowRight'?.2:e.key==='ArrowLeft'?-.2:0;pitch+=e.key==='ArrowUp'?.2:e.key==='ArrowDown'?-.2:0;draw()}
  q('plus').onclick=()=>scale(1.25);q('minus').onclick=()=>scale(.8)
- q('reset').onclick=()=>{yaw=-.46;pitch=lit&&w>420?.48:.27;ox=oy=0;z=1;setSpin(false);setFlat(false);setEdges(false);draw()}
+ q('reset').onclick=()=>{yaw=-.46;pitch=lit&&w>420?.48:.27;ox=oy=0;z=1;setSpin(false);setFlat(true);setEdges(false);draw()}
  function setFlat(next){flat=next;q('flat').classList.toggle('on',flat);q('flat').setAttribute('aria-pressed',String(flat))}
  function setEdges(next){edges=next;q('edges').classList.toggle('on',edges);q('edges').setAttribute('aria-pressed',String(edges))}
  q('flat').onclick=()=>{setFlat(!flat);ox=oy=0;z=1;draw()}

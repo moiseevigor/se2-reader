@@ -65,7 +65,8 @@ summary{font-size:13px;font-weight:550;cursor:pointer;overflow-wrap:anywhere;pad
 #content>.sectionTitle{margin:14px 0 4px}
 .idea{padding:10px 0 2px}.idea summary{color:var(--green);font-size:15px}
 .idea p,.scope,#modal p{font:16px/1.5 var(--serif)}
-#witness{width:100%;font-size:13px;background:#fafbf9;margin-bottom:12px}
+#witness button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-top:1px solid var(--line);background:none;padding:9px 2px;font:14px/1.4 system-ui}#witness button:hover{color:var(--green)}#witness h4{margin:14px 0 4px}
+.where{font-size:13px;color:var(--muted);margin:6px 0 12px}.where button,.about button,.technical>button{border:0;background:none;padding:3px 0;font-size:13px;color:var(--green);text-decoration:underline;text-underline-offset:3px}.technical>button{margin-right:14px}
 .tabs button{flex:1;padding:6px 3px;font-size:12px}
 .why,.formula{background:#f3f6f3;padding:12px;border-radius:6px;margin:12px 0}
 .formula p{font:16px/1.5 var(--serif);white-space:pre-wrap}
@@ -154,8 +155,9 @@ h1{font:normal clamp(30px,2.7vw,46px)/1.07 var(--serif);letter-spacing:-1px;marg
 .covered [data-level=conditional]{background:#fff0ce;border-bottom:2px dotted #97620a}
 .covered .selectedLink{background:#c9e6ff;box-shadow:inset 0 -2px #3274ab}
 .covered [data-links]:hover,.covered [data-links]:focus-visible{outline:2px solid #397f83;outline-offset:1px}
-.verdict{margin-top:3px}
-#step .verdict button{font-size:12px;background:#ecf4f3;text-decoration:none}
+#content .verdict{background:#f3f6f3;border-radius:6px;padding:12px;margin:14px 0}.verdict p{margin:0 0 6px;font-size:14px}.verdict button{font-size:13px;background:white}
+@media(min-width:961px){#atlasReader #passagePreview{display:none}}      // the article beside it shows the passage
+#step h2{display:none}#step .special{margin:4px 0 0;color:#81511c;font-size:13px}@media(max-width:960px){#step h2{display:block}}
 #modal mark{background:#fff0ce;color:inherit}
 #modal .termRow span{font:15px/1.5 var(--serif);display:block}
 @media(max-width:580px){#reading.flow .bar{padding:5px;gap:3px;font-size:12px}.bar #pdf{font-size:12px}}

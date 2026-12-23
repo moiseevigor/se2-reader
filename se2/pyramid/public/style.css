@@ -385,11 +385,39 @@
 .se2_atlas .idea p, .se2_atlas .scope, .se2_atlas #modal p {
   font: 16px/1.5 var(--serif);
 }
-.se2_atlas #witness {
+.se2_atlas #witness button {
+  display: block;
   width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  padding: 9px 2px;
+  font: 14px/1.4 system-ui;
+}
+.se2_atlas #witness button:hover {
+  color: var(--green);
+}
+.se2_atlas #witness h4 {
+  margin: 14px 0 4px;
+}
+.se2_atlas .where {
   font-size: 13px;
-  background: #fafbf9;
-  margin-bottom: 12px;
+  color: var(--muted);
+  margin: 6px 0 12px;
+}
+.se2_atlas .where button, .se2_atlas .about button, .se2_atlas .technical > button {
+  border: 0;
+  background: none;
+  padding: 3px 0;
+  font-size: 13px;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.se2_atlas .technical > button {
+  margin-right: 14px;
 }
 .se2_atlas .tabs button {
   flex: 1;
@@ -853,13 +881,37 @@
   outline: 2px solid #397f83;
   outline-offset: 1px;
 }
-.se2_atlas .verdict {
-  margin-top: 3px;
+.se2_atlas #content .verdict {
+  background: #f3f6f3;
+  border-radius: 6px;
+  padding: 12px;
+  margin: 14px 0;
 }
-.se2_atlas #step .verdict button {
-  font-size: 12px;
-  background: #ecf4f3;
-  text-decoration: none;
+.se2_atlas .verdict p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.se2_atlas .verdict button {
+  font-size: 13px;
+  background: white;
+}
+@media (min-width: 961px) {
+  .se2_atlas #atlasReader #passagePreview {
+    display: none;
+  }
+}
+.se2_atlas #step h2 {
+  display: none;
+}
+.se2_atlas #step .special {
+  margin: 4px 0 0;
+  color: #81511c;
+  font-size: 13px;
+}
+@media (max-width: 960px) {
+  .se2_atlas #step h2 {
+    display: block;
+  }
 }
 .se2_atlas #modal mark {
   background: #fff0ce;

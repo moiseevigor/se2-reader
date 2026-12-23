@@ -460,7 +460,7 @@ function passagePreview(marks){
   }
   start.focus({preventScroll:true})
  }
- $('witness').before(preview)
+ $('proof').before(preview)
 }
 function chooseLink(el){
  const ids=el.dataset.links.split(',').map(Number)
@@ -599,14 +599,14 @@ function reviews(){
   check.onclick=async()=>{
    if(serial!==sequence)return
    check.disabled=true
-   referenceStatus('Checking selected reference…')
+   referenceStatus('Checking the Lean reference…')
    request?.abort()
    const current=request=new AbortController()
    try{
     await fetchTerm(s.id,t,current.signal)
-    if(serial===sequence&&request===current)referenceStatus('Selected reference matched · Prose requires review')
+    if(serial===sequence&&request===current)referenceStatus('Compiled in Lean, and matched to the archive.')
    }catch{
-    if(serial===sequence&&request===current)referenceStatus('Selected reference could not be checked',true)
+    if(serial===sequence&&request===current)referenceStatus('The Lean reference could not be checked.',true)
    }finally{
     check.disabled=false
    }
@@ -646,11 +646,16 @@ function written(){
  (uses.length?'<h4>Used in</h4>'+uses.map(j=>statement(s.book,j)).join(''):'')+
  '<p>References in the written argument. '+(remarks.references?e(remarks.references)+' ':'')+'A citation may provide context. Use the proof term for compiled uses.</p></details>'
 }
+// How the result meets the text: the kind of link, and the way to the passage. The verdict on it is said once, below.
+function whereLine(){
+ const marks=anchors(s.id).filter(el=>!s.phrase||isSelected(el)),linkedTo=linkedClauses(),many=linkedTo.length
+ const kind=marks.length?[...new Set(marks.map(m=>linkRole(m,s.id)))].join(' / ')+' · ':''
+ return '<p class="where">'+kind+action('Show in the text ↗','data-locate="'+s.id+'"'+(many===1?' data-passage-key="'+linkedTo[0].key+'"':''))+(many>1?' · '+action(many+' passages','data-passages'):'')+'</p>'
+}
 function proof(scope){
  const history=notes(s.id,s.clause)
- let html=(s.view==='read'&&scope?scope.html:'')+'<div class="tabs">'+[['read','Mathematics'],['lean','Lean source'],['tree','Proof term']].map(([id,title])=>action(title,'data-view="'+id+'"',s.view===id?'active':'')).join('')+'</div>'
- html+='<h3 aria-live="polite">'+e(t.title)+'</h3><p class="scope">'+e(t.scope)+'</p>'
- html+=axiomPanel
+ let html=(s.view==='read'&&scope?scope.html:'')+'<h3 aria-live="polite">'+e(t.title)+'</h3><p class="scope">'+e(t.scope)+'</p>'+whereLine()+
+  '<div class="tabs">'+[['read','Mathematics'],['lean','Lean source'],['tree','Proof term']].map(([id,title])=>action(title,'data-view="'+id+'"',s.view===id?'active':'')).join('')+'</div>'
  if(t.name==='JacobiConcrete.open_and_edge_Q_positive'&&$('reader').querySelector('[data-sign]')){
    html+='<div class="why"><small>One lemma, two calls</small>'+
     '<p>The interior uses p₀ &lt; p &lt; p₁. The edge needs 2E &lt; K at p₁.</p>'+
@@ -668,25 +673,25 @@ function proof(scope){
    html+=kernelStep(t,packet)
    if(clauseMark('expansion'))html+=crossingStep(packet,t,s.clause)
    if(s.clause==='cut')html+=cutStep(packet,t)
-   html+='<div class="why"><small>Archived reference'+foldBranchLabel(t,packet,t.path)+'</small><p>'+e(index.has(t.dep)?terms[index.get(t.dep)].title:t.dep)+'</p>'+action('Inspect occurrence →','data-route="'+t.path+'"')+'</div>'
  }else if(s.view==='lean'){
    html+='<a href="lean/'+t.module.split('.').at(-1)+'.lean" target="_blank">'+e(t.module)+' · L'+t.line+' ↗</a><pre>'+e(packet.lean)+'</pre>'
  }else{
    html+=linkedClauses().length>1?action('Choose passage ↗','data-passages','showPassage'):action('Show passage ↗','data-locate="'+s.id+'"','showPassage')
    html+='<div id="finder"></div>'
  }
- html+='<div class="status"><span>Packet hash and cited constant match the archive</span>'+action('Manuscript link · '+e(history.length?judgment(history):'No human review recorded')+' ↗','data-review')+'</div>'
  for(const rec of history){
   html+='<p>'+e(rec.status)+' · '+e(rec.reviewer)+' · '+e(rec.reason)+'</p>'
   if(rec.inspectedPath)html+=action('Position saved with review →','data-route="'+e(rec.inspectedPath)+'"')
  }
- html+='<details><summary>Source, hashes and limits</summary><p>'+(config.lean?'Lean '+e(config.lean)+' · m':'M')+'atched the referenced constant at the recorded path in the archived theorem body. This does not certify the surrounding prose or discharge additional hypotheses.</p><code>'+e(t.name)+'<br>'+e(t.path)+'<br>→ '+e(t.dep)+'</code><p>'+e(t.module)+' · L'+t.line+'</p><small>Compiled object SHA-256</small><code>'+t.hash+'</code><small>Expression packet SHA-256</small><code>'+t.sha+'</code><small>Article SHA-256</small><code>'+b.sha+'</code></details>'
+ let more='<div class="why"><small>Archived reference'+foldBranchLabel(t,packet,t.path)+'</small><p>'+e(index.has(t.dep)?terms[index.get(t.dep)].title:t.dep)+'</p>'+action('Inspect occurrence →','data-route="'+t.path+'"')+'</div>'
+ more+='<details><summary>Source, hashes and limits</summary><p>'+(config.lean?'Lean '+e(config.lean)+' · m':'M')+'atched the referenced constant at the recorded path in the archived theorem body. This does not certify the surrounding prose or discharge additional hypotheses.</p><code>'+e(t.name)+'<br>'+e(t.path)+'<br>→ '+e(t.dep)+'</code><p>'+e(t.module)+' · L'+t.line+'</p><small>Compiled object SHA-256</small><code>'+t.hash+'</code><small>Expression packet SHA-256</small><code>'+t.sha+'</code><small>Article SHA-256</small><code>'+b.sha+'</code></details>'
  for(let side of ['value','type']){
    let list=Object.entries(t.links[side])
-   if(list.length)html+='<details><summary>Indexed '+(side==='value'?'proof':'type')+' references · '+list.length+'</summary>'+list.map(([id,path])=>termRow(+id)+action('Show use'+foldBranchLabel(t,packet,side+path),'data-route="'+side+path+'"')).join('')+'</details>'
+   if(list.length)more+='<details><summary>Indexed '+(side==='value'?'proof':'type')+' references · '+list.length+'</summary>'+list.map(([id,path])=>termRow(+id)+action('Show use'+foldBranchLabel(t,packet,side+path),'data-route="'+side+path+'"')).join('')+'</details>'
  }
  let users=terms.flatMap((x,i)=>s.id in x.links.value?[i]:[])
- if(users.length)html+='<details><summary>Used by · '+users.length+'</summary>'+users.map(i=>termRow(i)).join('')+'</details>'
+ if(users.length)more+='<details><summary>Used by · '+users.length+'</summary>'+users.map(i=>termRow(i)).join('')+'</details>'
+ html+='<details class="technical"><summary>Technical details</summary>'+axiomPanel+more+action('Exact text it is linked to ↗','data-quote')+' '+(s.focus!=='claim'?action('Return to statement','data-main'):action('Locate proof line','data-proof'))+'</details>'
  return html
 }
 function textEvidence(){
@@ -837,40 +842,28 @@ async function render(requestedReview){
   $('step').innerHTML=t?'<small id="referenceStatus">Reference not checked in article mode.</small>':'<small>No Lean theorem is linked to this statement.</small>'
   return
  }
+ const special=c.status==='open'?'Open conjecture':c.status==='conditional'?'Conditional on the conjecture':''
+ $('step').innerHTML='<div class="sectionTitle"><span class="eyebrow">'+(t?'What Lean proves · ':'')+e(c.kind)+' '+c.number+'</span>'+action('Next →','data-next')+'</div><h2>'+e(c.title)+'</h2>'+(special?'<p class="special">'+special+'</p>':'')
+ // The article shows the idea above the statement; the full page and a passage do not.
+ const idea=!reflow&&s.claim<b.claims.length?'<details class="idea"><summary>'+e(group[1])+'</summary><p>'+e(steps[c.id]||group[2])+'</p></details>':''
  if(!t){
-  $('step').innerHTML='<div class="sectionTitle"><span class="eyebrow">'+e(c.kind)+' '+c.number+'</span>'+action('Next →','data-next')+'</div><h2>'+e(c.title)+'</h2>'
-  $('content').innerHTML='<p><b>No Lean theorem is linked to this statement.</b> The article text, its proof and its cross-references are shown. There is no formal evidence to inspect here.</p><details class="idea" open><summary>'+e(group[1])+'</summary><p>'+e(steps[c.id]||group[2])+'</p></details>'+written()
+  $('content').innerHTML='<p><b>No Lean theorem is linked to this statement.</b> There is its text, its proof and what they cite.</p>'+idea+written()
   return
  }
- let special=c.status==='open'?'Open conjecture':c.status==='conditional'?'Conditional on the conjecture':c.kind
- $('step').innerHTML='<div class="sectionTitle"><span class="eyebrow">'+e(special)+' '+c.number+'</span>'+action('Next →','data-next')+'</div><h2>'+e(c.title)+'</h2>'+action((primary?'Passage L'+t.at:'Evidence excerpt')+' · exact text ↗','data-quote')+' '+(s.focus!=='claim'?action('Return to statement','data-main'):action('Locate proof line','data-proof'))
- $('step').innerHTML+='<div><small>'+c.ids.length+' archived references · </small>'+action(reviewSummary(clauseRows()),'data-list')+'</div>'
- let lead=s.claim<b.claims.length?'<details class="idea" '+(s.view==='read'?'open':'')+'><summary>'+e(group[1])+'</summary><p>'+e(steps[c.id]||group[2])+'</p></details>':''
  const linked=s.phrase?s.phrase.split(',').map(Number):c.ids
- const caption=s.phrase?'Selected text':'Evidence'
- $('content').innerHTML='<div class="sectionTitle"><small aria-live="polite">'+caption+' · '+(linked.indexOf(s.id)+1)+' / '+linked.length+'</small>'+action('All steps','data-list')+'</div><select id="witness" aria-label="Proof step">'+linked.map((id,i)=>'<option value="'+id+'" '+(id===s.id?'selected':'')+'>'+(i+1)+'. '+e(terms[id].title)+'</option>').join('')+'</select><div id="proof">Checking expression packet…</div>'+lead+written()+'<details><summary>What is formalized here?</summary><p>'+e(c.scope)+'</p></details>'
+ const rest=c.ids.filter(id=>!linked.includes(id))
+ const row=id=>action(e(terms[id].title),'data-witness="'+id+'"')
+ const others=linked.filter(id=>id!==s.id),n=others.length+rest.length
+ const judged=verdict(s.id,s.clause),open=['Needs review','Unreviewed'].includes(judged)
  const marks=anchors(s.id).filter(el=>!s.phrase||isSelected(el))
- const note=marks.length?[...new Set(marks.map(m=>linkRole(m,s.id)))].join(' / '):'Source excerpt'
- const linkedCount=linkedClauses().length
- const locateLabel=s.clause?'Show clause':linkedCount>1?'Show first clause':'Show text L'+t.at
- const reviewLabel=linkedCount&&!s.clause?'Whole link':'Human'
- $('step').innerHTML+='<div class="verdict">'+action(note+' · '+locateLabel+' ↗','data-locate="'+s.id+'"')+' · '+
-  action(reviewLabel+' · '+e(verdict(s.id,s.clause)),'data-review')+
-  (linkedCount?' '+action(linkedCount===1?'Linked passage':linkedCount+' passages','data-passages'):'')+'</div>'
- $('step').insertAdjacentHTML('beforeend','<small role="status" id="referenceStatus">Checking selected reference…</small>')
+ $('content').innerHTML='<div id="proof">Checking expression packet…</div>'+
+  '<div class="verdict"><p role="status" id="referenceStatus">Checking the Lean reference…</p><p>'+(open?(judged==='Needs review'?'Marked as needing review: ':'')+'Nobody has judged in this browser whether it says the same as the text.':'Does it say the same as the text? '+e(judged)+'.')+'</p>'+action(open?'Confirm or dispute':'See or add a judgment','data-review')+'</div>'+
+  '<details id="witness" data-id="'+s.id+'" '+(n<7?'open':'')+(n?'':' hidden')+'><summary>'+(s.phrase&&others.length?'Also linked to the selected text · '+others.length:'Other Lean results here · '+n)+'</summary>'+others.map(row).join('')+
+  (rest.length?(others.length?'<h4>Elsewhere in this argument</h4>':'')+rest.map(row).join(''):'')+'</details>'+
+  '<details class="about"><summary>What Lean covers in this statement</summary><p>'+e(c.scope)+'</p>'+action(reviewSummary(clauseRows())+' ↗','data-list')+'</details>'+idea+written()
  if(s.phrase){
   passagePreview(marks)
   if(s.view==='read')passageReviews($('witness'),b,c,new Set(linked.map(id=>terms[id].name)),s.clause,reopenPosition)
-  const rest=document.createElement('optgroup')
-  rest.label='Other steps in this argument'
-  for(const id of c.ids)if(!linked.includes(id))rest.append(new Option(terms[id].title,id))
-  if(rest.children.length)$('witness').append(rest)
- }
- $('witness').onchange=event=>{
-   const id=+event.target.value
-   if(s.phrase&&linked.includes(id))change({id,route:''})
-   else if(matchMedia('(max-width:960px)').matches)change({id,route:'',phrase:'',clause:''})
-   else locate(id)
  }
  if(s.mode!=='article'&&s.view==='tree'&&args.route&&!args.locate&&!history.state?.origin)panel('evidence')
  showEvidence()
@@ -879,16 +872,17 @@ async function render(requestedReview){
   let z=await fetchTerm(s.id,t,request.signal)
   if(sequence!==serial)return
   packet=z
-  referenceStatus('Selected reference matched · Prose requires review')
+  referenceStatus('Compiled in Lean, and matched to the archive.')
   const scope=s.clause&&clauseScope(s.clause,s.id,z,t)
-  $('proof').innerHTML=proof(scope)
+  $('proof').innerHTML=proof(scope);$('proof').dataset.ready=''
+  $('content').append($('proof').querySelector('.technical'))
   if(scope&&args.returnScope==='yes'){
    const button=$('proof').querySelector('[data-statement]')
    button?.focus({preventScroll:true})
    button?.scrollIntoView({block:'nearest'})
   }
   if(clauseMark('cut'))$('proof').querySelector('.cutSteps')?.after(cutConverse())
-  showAxioms($('proof').querySelector('.axioms'),t.name,indexDigest)
+  showAxioms($('content').querySelector('.axioms'),t.name,indexDigest)
   if($('statementInputs'))inputPanel($('statementInputs'),z,t.sha)
   if($('statementInputs'))marginGuide($('statementInputs').parentElement,z,t,args.comparison==='yes')
   const stepsHere=proofSteps(z,t)
@@ -976,7 +970,7 @@ async function render(requestedReview){
   }
  }catch(err){
   if(serial!==sequence)return
-  if(!packet)referenceStatus('Selected reference could not be checked',true)
+  if(!packet)referenceStatus('The Lean reference could not be checked.',true)
   $('proof').innerHTML='<p role="alert">'+e(err.message)+'</p>'+action('Retry reference check','data-retry-reference')
  }
 }
@@ -997,6 +991,12 @@ document.addEventListener('click',ev=>{
   ev.preventDefault()
  }
  let a=el.dataset
+ if('witness'in a){
+  const id=+a.witness
+  if(s.phrase&&s.phrase.split(',').includes(a.witness))return change({id,route:''})
+  if(matchMedia('(max-width:960px)').matches)return change({id,route:'',phrase:'',clause:''})
+  return locate(id)
+ }
  if('passages'in a)return passagePicker()
  if('passageKey'in a)return selectPassage(a.passageKey)
  if('statement'in a)return change({view:'tree',route:a.statement})

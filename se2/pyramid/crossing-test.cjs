@@ -82,7 +82,7 @@ async function check(browser,width){
    await click('[data-view=read]')
    await wait('.crossingSteps')
   }
-  await click('.verdict [data-locate]')
+  await click('.where [data-locate]')
   await wait('.selectedLink[data-clause='+key+']')
   await fits()
  }

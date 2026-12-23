@@ -13,11 +13,12 @@ async function check(browser,width){
  page.on('pageerror',err=>errors.push(err.message))
  const evidence=async()=>{
   if(width<=960)await page.click('#panels [data-panel=evidence]')
-  await page.waitForSelector('#proof .status')
+  await page.waitForSelector('#proof[data-ready]')
  }
  const open=async()=>{
   await evidence()
-  await page.click('#step [data-passages]')
+  if(!await page.locator('.where [data-passages]').count())return false      // one passage: the button leads straight to it
+  await page.click('.where [data-passages]')
   await page.waitForSelector('#linkedPassages')
   assert(await page.evaluate(()=>modal.scrollWidth<=modal.clientWidth&&
    [...modal.querySelectorAll('.passageQuote')].every(q=>q.offsetHeight<240&&q.scrollWidth<=q.clientWidth+1)))
@@ -35,17 +36,17 @@ async function check(browser,width){
   await page.selectOption('[name=status]',status)
   await page.fill('textarea',reason)
   await page.click('#form button')
-  await page.waitForSelector('#proof .status')
+  await page.waitForSelector('#proof[data-ready]')
  }
  const rows=page.locator('#linkedPassages [data-passage-key]')
  for(const [id,keys] of links){
   await page.goto(base+([154,746].includes(id)?2:3)+'&id='+id)
-  await page.waitForSelector('#step [data-locate="'+id+'"]',{state:'attached'})
+  await page.waitForSelector('.where [data-locate="'+id+'"]',{state:'attached'})
   for(const key of keys.split(' ')){
-   await open()
-   assert.deepEqual(await rows.evaluateAll(nodes=>nodes.map(x=>x.dataset.passageKey)),keys.split(' '))
+   if(await open()===false)assert.equal(keys.split(' ').length,1)
+   else assert.deepEqual(await rows.evaluateAll(nodes=>nodes.map(x=>x.dataset.passageKey)),keys.split(' '))
    await choose(key)
-   assert.equal(await page.inputValue('#witness'),String(id))
+   assert.equal(await page.getAttribute('#witness','data-id'),String(id))
   }
  }
  await page.goto(base+'3&id=591&view=tree&route=type/body/body/body/body')

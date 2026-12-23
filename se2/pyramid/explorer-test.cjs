@@ -109,7 +109,8 @@ async function desktop(browser){
  assert(spot,'4.1 is not in the tree');await page.mouse.click(...spot);await title(page,'Conjugate times in every cell')
  // One click kept the explorer open; From above works; a double-click is only a click, and the button closes.
  assert(await page.locator('#branch').isVisible())
- await page.click('#flat');assert.equal(await page.getAttribute('#flat','aria-pressed'),'true')
+ assert.equal(await page.getAttribute('#flat','aria-pressed'),'true')      // the view it opens in
+ await page.click('#flat');assert.equal(await page.getAttribute('#flat','aria-pressed'),'false');await page.click('#flat')
  const lean=await page.evaluate(()=>{
   const c=document.querySelector('#graph'),t=document.querySelector('#tip'),r=c.getBoundingClientRect()
   for(let y=80;y<r.height-70;y+=4)for(let x=20;x<r.width-20;x+=4){
@@ -122,7 +123,7 @@ async function desktop(browser){
  const chosen=await page.locator('#branch .l3 code').first().textContent()
  await page.waitForTimeout(500);await page.mouse.dblclick(...lean);await page.waitForTimeout(200)
  assert(await page.locator('#branch').isVisible());await page.click('#reset')
- assert.equal(await page.getAttribute('#flat','aria-pressed'),'false')
+ assert.equal(await page.getAttribute('#flat','aria-pressed'),'true')
  await page.click('#expand');await page.locator('#outline').waitFor()
  assert(!await page.locator('#branch').isVisible())
  assert.equal(await page.evaluate(()=>fetch('atlas.json').then(r=>r.json()).then(t=>t[+new URLSearchParams(location.hash.slice(1)).get('id')].name.split('.').at(-1))),chosen)
