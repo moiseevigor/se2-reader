@@ -312,5 +312,22 @@
   "thm:winding": "Keep track of the lifted heading. The rotating contribution at winding zero stays finite. For the stated far-field targets, each nonzero winding contributes a single oscillating source. A finite rotating count can coexist with a countably infinite full fiber.",
   "thm:threshold-fold-window": "Restrict the threshold function to a fixed radial level. Positive curvature at a stationary point gives local control. A count for the entire fiber also needs the global level graph and its boundary exclusions.",
   "prop:nine-source-interval": "Follow the line (u, 3, 3/4). At the first fold a pair is born. Between the two critical values the zero-winding total is nine. The period-by-period table shows which pair changed. Count a critical source only once at the boundary."
+ },
+ "review": {
+  "conjugate_times_se2.tex": {
+   "file": "review/conjugate_times_se2-review.pdf",
+   "sha256": "cebf3386ad5d4e2aed84eec41210dc2c6201ef4e07f8506e7edb71e0ef2b9b74",
+   "source": "69d016b9c5f96c98ac0fc534838f99af7d8c05095c53c8a3a1a5dfbd0b2f694d"
+  },
+  "first_caustic_se2.tex": {
+   "file": "review/first_caustic_se2-review.pdf",
+   "sha256": "1a7fb669c2c04dbc998c652bbc0bc86d2c4ef766e7176cada1e02b12186f466e",
+   "source": "e9065a352b303960117241373817571653b7a00011860aa3004d1e1c8b164405"
+  },
+  "inversion_counts_se2.tex": {
+   "file": "review/inversion_counts_se2-review.pdf",
+   "sha256": "6e01ec9e643cfacd09909b283c8c55cec4b79a519d095b6e30c7b024ddeb335f",
+   "source": "a0024f75503afecda69ac4287fd079f62bf2a2289237240174026bff6269c4e3"
+  }
  }
 }

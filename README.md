@@ -30,6 +30,14 @@ The package CLI serves a fresh snapshot of the edition in se2/pyramid/public. Us
 - **Named in its wording** lists results that a statement only mentions. They are not followed, because some only point ahead.
 - **Keys:** arrows move along the branch and its siblings, Shift with an arrow turns the tree, Esc closes the view.
 
+## Review copies
+
+`se2/pyramid/public/review/` holds one PDF per article: the ideas on the left, the article in the centre and its Lean statements on the right. **Review copy** in the reader opens it. After changing an article or its links, make them again with [Tectonic](https://tectonic-typesetting.github.io) installed, where `FIGURES` is a folder with the articles' figures:
+
+```sh
+proof-atlas review-pdf se2/pyramid/public build --add --folder FIGURES --link "https://bistroresearch.com/p/se2-conjugate-locus/atlas?at="
+```
+
 ## Check it
 
 ```sh

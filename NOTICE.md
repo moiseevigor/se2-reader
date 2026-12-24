@@ -4,7 +4,7 @@ The code of the reader is under the MIT licence, see [LICENSE](LICENSE). These p
 
 | Part | Where, inside `se2/pyramid/public` |
 |---|---|
-| The three manuscripts and their typeset pages | `*_se2.tex`, `*_se2.pdf`, `read/` |
+| The three manuscripts, their typeset pages and review copies | `*_se2.tex`, `*_se2.pdf`, `read/`, `review/` |
 | The Lean sources | `lean/` |
 | The proof packets and indexes made from them, except the third-party content below | `terms/`, `atlas.json`, `books.json`, `axioms.json`, `guide-index.json`, and the ledger in `web/public/research/se2` |
 

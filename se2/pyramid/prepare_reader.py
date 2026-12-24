@@ -6,7 +6,7 @@ import proof_atlas as atlas
 
 root = Path(__file__).resolve().parent
 manifest = atlas.template()
-if manifest["version"] != "abb2bf59e33d":
+if manifest["version"] != "5a0cf8f37855":
     raise SystemExit("Install the reader pinned in requirements.txt")
 tracked = set(subprocess.check_output(
     ["git", "ls-files", "--", "public"], cwd=root, text=True
