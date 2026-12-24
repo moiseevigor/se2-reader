@@ -1,0 +1,1 @@
+proof-atlas @ https://github.com/moiseevigor/proof-atlas/releases/download/v0.128.0/proof_atlas-0.128.0-py3-none-any.whl#sha256=b23052f805f8444117793fbbb2ef3a373c7e19161bb69a5eb8023a6356e3171a

@@ -2,13 +2,14 @@
 
 An interactive reader of three manuscripts about the SE(2) endpoint map. Each statement stands beside the compiled Lean results linked to it, down to single steps of the proof terms.
 
-- **The reader** is the folder `se2/pyramid/public`. It is static, needs no build and loads nothing from other sites.
+- **The edition** contains the three articles and their guides. The installed Proof Atlas package supplies the shared reader.
 - **What it holds:** 3 manuscripts, 116 numbered statements, 23 further passages and 1,903 Lean results.
 - **What the links mean:** Lean checked the results. That a sentence of the article says what the Lean result says is a person's judgment, and no machine has checked it.
 
 ## Run it
 
 ```sh
+python3 -m pip install -r requirements.txt
 python3 -B se2/pyramid/serve.py
 ```
 
@@ -16,13 +17,7 @@ Then open <http://127.0.0.1:8766/>. Use this server and not `python3 -m http.ser
 
 ## One reader, many atlases
 
-`se2/pyramid/template.json` lists the files of the reader itself. They hold nothing about these three manuscripts, so the same files show any atlas.
-
-- **Data:** everything else in `public`. `atlas.config.json` holds the atlas's name, its reading order and its words (format `ProofAtlas/2`).
-- **Guides:** the interactive explanations written for these manuscripts. The reader loads them through `guides.js` only when the settings say `"guides": true`.
-- **Bistro Research** serves the listed files itself, from a pinned commit of this repository, and takes only the data from a project. The data format is described at <https://bistroresearch.com/proof-atlas-data.md>.
-
-`node se2/pyramid/template-test.cjs` opens the listed files with another project's data and fails when they still need a file of this one.
+The package CLI serves a fresh snapshot of the edition in se2/pyramid/public. Use proof-atlas build . site to make an independent static site. Run python3 se2/pyramid/prepare_reader.py before running the Node audits. This writes ignored runtime files and a manifest for the legacy tests. The scientific guides and manuscripts remain versioned here. Edit the shared reader and styles in [Proof Atlas](https://github.com/moiseevigor/proof-atlas).
 
 ## Explore the proof pyramid
 
@@ -53,7 +48,6 @@ CHROME=1 node se2/pyramid/explorer-test.cjs
 
 ## Change it
 
-- Styles: edit `se2/pyramid/Atlas.module.scss`, then run `npm ci && npm run build` in `se2/pyramid`. It writes `public/style.css`.
 - References between statements, and the status of the open conjecture: `python3 -B se2/pyramid/statement_refs.py`.
 - The article pages and proof packets come from the author's Lean project, which is not part of this repository.
 
